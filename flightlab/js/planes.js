@@ -163,6 +163,54 @@ export const PLANES = [
     fact: ['Glide ratio', 'more than 50'],
     short: 'A sailplane has long wings. It flies with no engine.',
   },
+  {
+    id: 'catapult', art: 'eagle',
+    name: 'The carrier catapult',
+    tag: 'Zero to flying in two seconds',
+    story: 'An aircraft carrier deck is far too short for a jet to take off by itself. So a catapult built into the deck grabs the nose wheel and hurls the jet forward. In about two seconds and about 300 feet, the jet goes from standing still to more than 150 miles an hour.',
+    fact: ['Launch run', 'about 300 feet'],
+    short: 'A catapult throws a jet off a ship.',
+  },
+  {
+    id: 'x1', art: 'record2022',
+    name: 'Bell X-1',
+    tag: 'First through the sound barrier',
+    story: 'On October 14, 1947, Chuck Yeager flew the rocket-powered Bell X-1 faster than sound. Nobody had done it before, and some people thought a plane would break apart. The X-1 was shaped like a bullet, and its whole tail plane could tilt to keep it trimmed at that speed.',
+    fact: ['Speed', 'just over Mach 1'],
+    short: 'The X-1 was the first plane to fly faster than sound.',
+  },
+  {
+    id: 'concorde', art: 'spaceshuttle',
+    name: 'Concorde',
+    tag: 'Passengers at twice the speed of sound',
+    story: 'Concorde was an airliner that cruised at about twice the speed of sound, around 1,350 miles an hour. It carried passengers from 1976 to 2003 and crossed the Atlantic from London to New York in about three and a half hours, less than half the usual time.',
+    fact: ['Cruise speed', 'about Mach 2'],
+    short: 'Concorde carried people faster than sound.',
+  },
+  {
+    id: 'x15', art: 'blackbird',
+    name: 'North American X-15',
+    tag: 'A rocket plane to the edge of space',
+    story: 'The X-15 was a rocket plane carried up under the wing of a B-52 bomber and dropped. In 1967 it reached Mach 6.7, more than 4,500 miles an hour, which is still the record for a plane with a pilot and wings. Some flights went so high that the pilots earned astronaut wings.',
+    fact: ['Top speed', 'Mach 6.7'],
+    short: 'The X-15 was a rocket plane. It flew to the edge of space.',
+  },
+  {
+    id: 'voyager', art: 'sailplane',
+    name: 'Rutan Voyager',
+    tag: 'Around the world on one tank',
+    story: 'In December 1986, Dick Rutan and Jeana Yeager flew Voyager all the way around the world without stopping and without refuelling. It took 9 days. The plane was mostly fuel tank: at takeoff the fuel weighed far more than the plane itself, and the long wings bent upward under the load.',
+    fact: ['Flight time', '9 days, non-stop'],
+    short: 'Voyager flew around the world without stopping.',
+  },
+  {
+    id: 'albatross', art: 'sailplane',
+    name: 'Gossamer Albatross',
+    tag: 'Powered by pedalling',
+    story: 'In June 1979, Bryan Allen pedalled the Gossamer Albatross across the English Channel, about 22 miles, in just under three hours. There was no engine. His legs turned the propeller. The plane was made of thin plastic and carbon tubes and weighed less than he did.',
+    fact: ['Engine', 'one cyclist'],
+    short: 'A man pedalled this plane across the sea.',
+  },
 ];
 
 export const planeById = (id) => PLANES.find((p) => p.id === id) || null;
@@ -199,5 +247,5 @@ export function sketch(plane) {
   for (let y = 10; y < 120; y += 10) grid += `M0 ${y}H100`;
   return `<svg viewBox="0 0 100 120" role="img" aria-label="Sketch of ${plane.name} from above">` +
     `<rect width="100" height="120" fill="#1D4E9E"/><path d="${grid}" stroke="rgba(255,255,255,0.16)" stroke-width="0.6" fill="none"/>` +
-    `<g class="plane-shape">${ART[plane.id] || ART.dart}</g></svg>`;
+    `<g class="plane-shape">${ART[plane.art || plane.id] || ART.dart}</g></svg>`;
 }

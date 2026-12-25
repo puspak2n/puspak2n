@@ -475,9 +475,145 @@ export const WORLDS = [
       },
     ],
   },
-  { key: 'hills', name: 'Hills', about: 'Balsa gliders, rising air, if and functions.', soon: true },
-  { key: 'airfield', name: 'Airfield', about: 'Powered planes and autopilot code.', soon: true },
-  { key: 'helipad', name: 'Helipad', about: 'Helicopters and hover control.', soon: true },
+  {
+    key: 'stadium',
+    name: 'Stadium',
+    about: 'A real football field and a rubber-band launcher. Stored energy, yards, if and else, and your own functions.',
+    arena: { scene: 'field', length: 360, ceiling: 90, launchHeight: 4 },
+    unlocked: ['wingspan', 'length', 'nose_clips', 'elevator'],
+    precision: 1,
+    launcher: true,
+    missions: [
+      {
+        id: 's1',
+        plane: 'catapult',
+        title: 'The launcher',
+        teaches: 'Stored energy',
+        brief: [
+          'Your arm tops out at speed 30. A rubber band can do better. launch(pull, angle) stretches the band back by pull inches, and each inch gives 5 feet per second.',
+          'A stretched band stores energy. Let go, and the energy goes into the plane. Find the pull that lands at 26 ft or more.',
+        ],
+        mark: { kind: 'line', from: 26 },
+        starter: 'launch(pull=4, angle=5)\n',
+        goals: [{ text: 'Land at 26 ft or more.', test: (c) => some(c, (f) => f.distance >= 26) }],
+        bonus: [
+          { text: 'Print the launch speed first: pull times 5.', test: (c) => c.run.flights.length > 0 && printed(c, c.run.flights[0].launch.speed, 0.001) },
+          { text: 'Guess within 2 ft, on a launch you have not flown before.', guess: true, test: goodGuess(2) },
+        ],
+        hints: ['Try pull=5, then 6, then 7. Watch what happens when it gets too fast.', 'Make a variable: pull = 6. Then print(pull * 5), then launch(pull, 5).'],
+        debrief: 'More pull is more speed, but not always more distance. Past pull 6 your dart zoomed up and stalled. Speed is only useful if the plane is set up to use it.',
+        solve: [{ code: 'pull = 6\nprint(pull * 5)\nlaunch(pull, 5)\n', guess: 26 }],
+      },
+      {
+        id: 's2',
+        plane: 'x1',
+        title: 'Built for speed',
+        teaches: 'Trim again, faster',
+        brief: [
+          'At full pull your dart leaves at 60 feet per second and loops. The plane is fine. Its trim is wrong for that speed.',
+          'Keep launch(pull=12, angle=5). Change only plane.elevator, and land at 45 ft or more.',
+        ],
+        mark: { kind: 'line', from: 45 },
+        starter: 'plane.elevator = 5\nlaunch(pull=12, angle=5)\n',
+        goals: [{ text: 'At full pull, land at 45 ft or more.', test: (c) => some(c, (f) => f.launch.speed === 60 && f.distance >= 45) }],
+        bonus: [
+          { text: 'Find the best elevator: 51 ft or more.', test: (c) => some(c, (f) => f.launch.speed === 60 && f.distance >= 51) },
+          { text: 'Guess within 3 ft, on a launch you have not flown before.', guess: true, test: goodGuess(3) },
+        ],
+        hints: ['A fast plane makes plenty of lift by itself. It needs less up-bend, not more.', 'Try 3, then 2, then 1. Zero is too little: it dives.'],
+        debrief: 'The faster a plane flies, the less nose-up trim it needs. Jets that fly at many speeds have tail planes that move in flight to stay trimmed.',
+        solve: [{ code: 'plane.elevator = 1\nlaunch(pull=12, angle=5)\n', guess: 51 }],
+      },
+      {
+        id: 's3',
+        plane: 'concorde',
+        title: 'Yards',
+        teaches: 'Changing units',
+        brief: [
+          'A football field is measured in yards. One yard is 3 feet, so feet divided by 3 gives yards.',
+          'The program prints the distance in feet. Change it to print the distance in yards.',
+        ],
+        starter: 'plane.elevator = 2\nd = launch(pull=10, angle=5)\nprint(d)\n',
+        goals: [{ text: 'Print the distance in yards: d / 3.', test: (c) => c.run.flights.length > 0 && printed(c, c.run.flights[c.run.flights.length - 1].distance / 3, 0.02) }],
+        bonus: [
+          { text: 'Keep it in a variable named yards.', test: (c) => c.run.flights.length > 0 && typeof c.run.vars.yards === 'number' && near(c.run.vars.yards, c.run.flights[c.run.flights.length - 1].distance / 3, 0.02) },
+          { text: 'Fly 15 yards or more, and print it.', test: (c) => c.run.flights.length > 0 && c.run.flights[c.run.flights.length - 1].distance >= 45 && printed(c, c.run.flights[c.run.flights.length - 1].distance / 3, 0.02) },
+        ],
+        hints: ['Example: 30 feet is 30 / 3 = 10 yards.', 'Write yards = d / 3 on a new line, then print(yards).'],
+        debrief: 'Feet and yards measure the same distance with different-sized steps. Pilots switch units all the time: feet for height, miles for distance, knots for speed.',
+        solve: [{ code: 'plane.elevator = 2\nd = launch(pull=10, angle=5)\nyards = d / 3\nprint(yards)\n' }],
+      },
+      {
+        id: 's4',
+        plane: 'x15',
+        title: 'Short or far?',
+        teaches: 'if and else',
+        brief: [
+          'A program can decide things. if checks a question. When the answer is yes it runs the lines pushed in under it. else runs when the answer is no.',
+          'This program prints "far" for a launch of 40 ft or more. Add an else so it prints "short" for the rest.',
+        ],
+        starter: 'plane.elevator = 2\nd = launch(pull=6, angle=5)\nif d >= 40:\n    print("far")\n',
+        goals: [{
+          text: 'Use if and else to print "far" at 40 ft or more, and "short" below that.',
+          test: (c) => {
+            const f = c.run.flights[c.run.flights.length - 1];
+            if (!f || !/\bif\b/.test(c.run.code) || !/\belse\b/.test(c.run.code)) return false;
+            const said = c.run.stdout.join(' ');
+            return f.distance >= 40 ? /far|record/.test(said) && !/short/.test(said) : /short/.test(said) && !/far|record/.test(said);
+          },
+        }],
+        bonus: [
+          { text: 'Change the launch so the program prints "far".', test: (c) => some(c, (f) => f.distance >= 40) && /far|record/.test(c.run.stdout.join(' ')) && /\belse\b/.test(c.run.code) },
+          { text: 'Add a third answer with elif: print "record" at 49 ft or more. Then earn it.', test: (c) => /\belif\b/.test(c.run.code) && some(c, (f) => f.distance >= 49) && /record/.test(c.run.stdout.join(' ')) },
+        ],
+        hints: ['else: goes at the left edge, lined up with if. The line under it is pushed in 4 spaces.', 'elif means "else, if". It goes between if and else: if d >= 49, then elif d >= 40, then else.'],
+        debrief: 'if, elif and else let one program handle many cases. Every autopilot is built from questions like these: is the nose too high? Too low? Just right?',
+        solve: [{ code: 'plane.elevator = 2\nd = launch(pull=12, angle=5)\nif d >= 49:\n    print("record")\nelif d >= 40:\n    print("far")\nelse:\n    print("short")\n' }],
+      },
+      {
+        id: 's5',
+        plane: 'voyager',
+        title: 'Your own function',
+        teaches: 'def and return',
+        brief: [
+          'You have used functions like launch( ). Now write your own. def gives a name to some lines of code. return hands back the answer.',
+          'test(pull) launches once and prints what happened. Call it with 3 or more different pulls.',
+        ],
+        starter: 'plane.elevator = 2\n\ndef test(pull):\n    d = launch(pull, 5)\n    print(pull, d)\n    return d\n\ntest(4)\n',
+        goals: [{ text: 'Keep the def, and test 3 or more different pulls.', test: (c) => /\bdef\b/.test(c.run.code) && new Set(c.run.flights.map((f) => f.launch.speed)).size >= 3 }],
+        bonus: [
+          { text: 'Call your function from a for loop, with 5 or more pulls.', test: (c) => /\bdef\b/.test(c.run.code) && /\bfor\b/.test(c.run.code) && new Set(c.run.flights.map((f) => f.launch.speed)).size >= 5 },
+          { text: 'Print the best distance of them all.', test: (c) => c.run.flights.length >= 3 && /\bdef\b/.test(c.run.code) && printed(c, Math.max(...c.run.flights.map((f) => f.distance)), 0.001) },
+        ],
+        hints: ['Add more lines like test(6) and test(8) at the left edge, under the function.', 'results = [] then, in a loop: results.append(test(pull)). After the loop: print(max(results)).'],
+        debrief: 'A function is a tool you build once and use again and again. Real flight software is thousands of small functions, each doing one job.',
+        solve: [{ code: 'plane.elevator = 2\n\ndef test(pull):\n    d = launch(pull, 5)\n    print(pull, d)\n    return d\n\nresults = []\nfor pull in range(4, 13, 2):\n    results.append(test(pull))\nprint(max(results))\n' }],
+      },
+      {
+        id: 's6',
+        plane: 'albatross',
+        title: 'Go long',
+        teaches: 'Put it all together',
+        brief: [
+          'Everything is unlocked: style, wingspan, length, nose_clips, elevator, pull and angle.',
+          'Land at 70 ft or more. Paper has a limit, and nobody has reached the far end zone with it. How close can you get?',
+        ],
+        mark: { kind: 'line', from: 70 },
+        starter: 'plane.style = "dart"\nplane.wingspan = 4\nplane.length = 11\nplane.nose_clips = 0\nplane.elevator = 2\nlaunch(pull=12, angle=5)\n',
+        goals: [{ text: 'Land at 70 ft or more.', test: (c) => some(c, (f) => f.distance >= 70) }],
+        bonus: [
+          { text: 'Land at 100 ft or more.', test: (c) => some(c, (f) => f.distance >= 100) },
+          { text: 'Guess within 3 ft, on a launch you have not flown before.', guess: true, test: goodGuess(3) },
+        ],
+        hints: ['The jet is built for speed: less wing and less drag. Try plane.style = "jet".', 'Small and heavy at the nose flies far when it is fast. Try a short length, a narrow wingspan and 2 clips.'],
+        debrief: 'About 109 ft is as far as paper goes here, a third of the field. To reach the far end zone you need something stiffer and stronger than paper. That is the next thing to build.',
+        solve: [{ code: 'plane.style = "jet"\nplane.wingspan = 3\nplane.length = 6\nplane.nose_clips = 2\nplane.elevator = 5\nlaunch(pull=12, angle=10)\n', guess: 108 }],
+      },
+    ],
+  },
+  { key: 'workshop', name: 'Workshop', about: 'Cardboard gliders: stiffer and stronger than paper, but heavier.', soon: true },
+  { key: 'airfield', name: 'Airfield', about: 'A fan for thrust, a battery to budget, and autopilot code.', soon: true },
+  { key: 'launchpad', name: 'Launch pad', about: 'Rockets, orbits, and on toward a starship.', soon: true },
 ];
 
 /** Free flight. Each world that is finished opens more of it. */

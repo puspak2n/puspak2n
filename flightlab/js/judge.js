@@ -40,6 +40,7 @@ export function runConfig(world, mission, seed = 1, look = PLAIN_LOOK) {
   }
   return {
     settings,
+    launcher: !!world.launcher,
     looks: { color: COLORS, style: STYLES, paper: PAPERS },
     look: { ...PLAIN_LOOK, ...look },
     throw: {

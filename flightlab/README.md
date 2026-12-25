@@ -27,9 +27,11 @@ more of it.
 
 Two modes share the same flight physics:
 
-- **Pilot** (about age 8 and up, needs a keyboard): typed Python. 17 missions
-  across three worlds: the Hallway (throws), the Gym (plane design) and the
-  Backyard (wind, nose weight, trim, glide ratio, loops and lists).
+- **Pilot** (about age 8 and up, needs a keyboard): typed Python. 23 missions
+  across four worlds: the Hallway (throws), the Gym (plane design), the
+  Backyard (wind, nose weight, trim, glide ratio, loops and lists) and the
+  Stadium (a rubber-band launcher on a football field, yards, `if`/`else`,
+  writing functions).
 - **Cadet** (new readers): the real line of code is on screen, but the numbers
   are changed by tapping. 14 missions (the last six are a harder level) with
   short words and a read-aloud button.
