@@ -151,6 +151,7 @@ export const WORLDS = [
       },
       {
         id: 'h6',
+        coach: false,
         plane: 'suzanne',
         title: 'How much farther?',
         teaches: 'Variables and subtraction',
@@ -204,6 +205,7 @@ export const WORLDS = [
     missions: [
       {
         id: 'g1',
+        coach: false,
         plane: 'whitewings',
         title: 'A plane of your own',
         teaches: 'Set the plane’s numbers',
@@ -229,6 +231,7 @@ export const WORLDS = [
       },
       {
         id: 'g2',
+        coach: false,
         plane: 'deserteagle',
         title: 'Wing area',
         teaches: 'Multiply and divide',
@@ -260,6 +263,8 @@ export const WORLDS = [
       },
       {
         id: 'g3',
+        coach: 'time',
+        keep: ['speed'],
         plane: 'skyking',
         title: 'Float',
         teaches: 'Read the data',
@@ -285,6 +290,7 @@ export const WORLDS = [
       },
       {
         id: 'g4',
+        coach: false,
         plane: 'blackburn',
         title: 'A fair test',
         teaches: 'Averages',
@@ -376,6 +382,7 @@ export const WORLDS = [
       },
       {
         id: 'b2',
+        keep: ['speed', 'angle'],
         plane: 'spirit',
         title: 'Nose weight',
         teaches: 'Balance',
@@ -396,6 +403,7 @@ export const WORLDS = [
       },
       {
         id: 'b3',
+        keep: ['speed', 'angle'],
         plane: 'eagle',
         title: 'Trim',
         teaches: 'One change at a time',
@@ -416,6 +424,7 @@ export const WORLDS = [
       },
       {
         id: 'b4',
+        coach: false,
         plane: 'orbiter',
         title: 'Glide ratio',
         teaches: 'Division',
@@ -436,6 +445,7 @@ export const WORLDS = [
       },
       {
         id: 'b5',
+        coach: false,
         plane: 'blackbird',
         title: 'Let the computer test',
         teaches: 'Loops and lists',
@@ -506,6 +516,7 @@ export const WORLDS = [
       },
       {
         id: 's2',
+        keep: ['speed', 'angle'],
         plane: 'x1',
         title: 'Built for speed',
         teaches: 'Trim again, faster',
@@ -526,6 +537,7 @@ export const WORLDS = [
       },
       {
         id: 's3',
+        coach: false,
         plane: 'concorde',
         title: 'Yards',
         teaches: 'Changing units',
@@ -545,6 +557,7 @@ export const WORLDS = [
       },
       {
         id: 's4',
+        coach: false,
         plane: 'x15',
         title: 'Short or far?',
         teaches: 'if and else',
@@ -572,6 +585,7 @@ export const WORLDS = [
       },
       {
         id: 's5',
+        coach: false,
         plane: 'voyager',
         title: 'Your own function',
         teaches: 'def and return',

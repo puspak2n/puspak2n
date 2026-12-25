@@ -1,7 +1,8 @@
 // The coach: after a flight, it tries a small change to each setting in the
 // simulator, sees which one helps the most, and says so using the pilot's
 // own numbers. It points the way and explains why; it does not hand over
-// the best answer.
+// the best answer. In a mission it aims at that mission's goal (a mat, a
+// ring, time in the air), not simply at distance.
 
 import { simulate, LIMITS } from './physics.js';
 
@@ -32,11 +33,13 @@ const KNOBS = [
  * allowed: setting names the pilot may change; maxSpeed: 30 by hand, 60 with the launcher.
  * Returns { text } or null when there is nothing useful to say.
  */
-export function coach(flight, arena, { allowed = [], maxSpeed = 30, precision = 1 } = {}) {
+export function coach(flight, arena, { allowed = [], maxSpeed = 30, precision = 1, keep = [], score = (f) => f.distance, code = null, quietAtTop = false } = {}) {
   const design = flight.design;
   const launch = { speed: flight.launch.speed, angle: flight.launch.angle, height: flight.launch.height };
   const usesLauncher = !!flight.launch.pull;
-  const may = (knob) => knob.kind === 'throw' || allowed.includes(knob.key === 'noseClips' ? 'nose_clips' : knob.key);
+  // `keep` lists settings a mission says must not change (for example "keep speed 30").
+  const may = (knob) => !keep.includes(knob.key) && (knob.kind === 'throw' || allowed.includes(knob.key === 'noseClips' ? 'nose_clips' : knob.key));
+  const base = score(flight);
   let best = null;
   for (const knob of KNOBS.filter(may)) {
     const now = knob.kind === 'throw' ? launch[knob.key] : design[knob.key];
@@ -48,15 +51,32 @@ export function coach(flight, arena, { allowed = [], maxSpeed = 30, precision = 
       const d2 = knob.kind === 'design' ? { ...design, [knob.key]: next } : design;
       const l2 = knob.kind === 'throw' ? { ...launch, [knob.key]: next } : launch;
       const tried = simulate(d2, l2, arena, { precision });
-      const gain = tried.distance - flight.distance;
+      const gain = score(tried) - base;
       if (!best || gain > best.gain) best = { knob, now, next, dir, gain };
     }
   }
   if (!best || best.gain < 0.5) {
+    if (quietAtTop) return null;
     return { text: 'Coach: small changes will not beat this one. You are near the top of this hill. Try a different plane style, or change two things at once.' };
   }
   const { knob, now, next, dir } = best;
   let have = knob.code(now), tryThis = knob.code(next);
   if (knob.key === 'speed' && usesLauncher) { have = `pull=${now / 5}`; tryThis = `pull=${next / 5}`; }
+  // A setting the pilot has not written yet is a new line to add, not a number to change.
+  const word = knob.key === 'noseClips' ? 'nose_clips' : knob.key;
+  if (code !== null && knob.kind === 'design' && !new RegExp(`plane\\.${word}\\b`).test(code)) {
+    return { text: `Coach: there is a setting you have not used yet. Add a line: ${tryThis}. ${dir > 0 ? knob.up : knob.down}` };
+  }
   return { text: `Coach: you have ${have}. Try ${dir > 0 ? 'more' : 'less'}, like ${tryThis}. ${dir > 0 ? knob.up : knob.down}` };
+}
+
+/** What "better" means for a mission, as a number to push up. */
+export function missionScore(mission) {
+  if (mission.coach === 'time') return (f) => f.time * 4;
+  if (mission.mark && mission.mark.kind === 'mat') {
+    const mid = (mission.mark.from + mission.mark.to) / 2;
+    return (f) => -Math.abs(f.distance - mid);
+  }
+  // Hitting something is worse than any clean flight; among hits, higher and farther is closer to clearing it.
+  return (f) => (f.events.length ? -200 + f.events[0].y * 8 + f.events[0].x + f.launch.speed * 0.3 : f.distance);
 }

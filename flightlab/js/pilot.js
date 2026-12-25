@@ -11,7 +11,7 @@ import { findMission, nextMission, PLACES, readSetup } from './missions.js';
 import { starsOf } from './store.js';
 import * as sfx from './sfx.js';
 import { planeById } from './planes.js';
-import { coach } from './coach.js';
+import { coach, missionScore } from './coach.js';
 import { cardNode } from './cards.js';
 
 const SAID = {
@@ -446,7 +446,7 @@ export function openMission(root, id, app) {
         if (flown) {
           showBanner(`${flown.distance} ft`, `${SAID[flown.outcome] || ''} Top height ${flown.maxHeight} ft, ${flown.time.toFixed(1)} s in the air.`);
           // The coach tests small changes in the simulator and points at the one that helps most.
-          const tip = coach(flown, config.arena, { allowed: world.unlocked, maxSpeed: config.launcher ? 60 : 30, precision: config.precision });
+          const tip = coach(flown, config.arena, { allowed: world.unlocked, maxSpeed: config.launcher ? 60 : 30, precision: config.precision, code });
           if (tip) consoleBox.append(h('div', { class: 'coach' }, tip.text));
           consoleBox.hidden = false;
         } else showBanner('No throw', 'Use throw( ) or launch( ) to fly the plane.');
@@ -454,6 +454,15 @@ export function openMission(root, id, app) {
         const verdict = judge(mission, run, earlier, guess);
         session.lastVerdict = verdict;
         applyVerdict(verdict, run, guess);
+        // Not there yet? The coach tests small changes and points at the one that helps most.
+        const flown = run.flights[run.flights.length - 1];
+        if (flown && !verdict.complete && mission.coach !== false) {
+          const tip = coach(flown, config.arena, {
+            allowed: world.unlocked, maxSpeed: config.launcher ? 60 : 30, precision: config.precision,
+            keep: mission.keep || [], score: missionScore(mission), code, quietAtTop: true,
+          });
+          if (tip) { consoleBox.append(h('div', { class: 'coach' }, tip.text)); consoleBox.hidden = false; }
+        }
       }
     }
     guessInput.value = '';
