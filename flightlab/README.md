@@ -22,10 +22,12 @@ the hangar when the mission is won.
 
 Two modes share the same flight physics:
 
-- **Pilot** (about age 8 and up, needs a keyboard): typed Python. 11 missions
-  across two worlds, the Hallway (throws) and the Gym (plane design).
+- **Pilot** (about age 8 and up, needs a keyboard): typed Python. 17 missions
+  across three worlds: the Hallway (throws), the Gym (plane design) and the
+  Backyard (wind, nose weight, trim, glide ratio, loops and lists).
 - **Cadet** (new readers): the real line of code is on screen, but the numbers
-  are changed by tapping. 8 missions with short words and a read-aloud button.
+  are changed by tapping. 14 missions (the last six are a harder level) with
+  short words and a read-aloud button.
 
 ## Run it
 
@@ -83,7 +85,7 @@ so the guess has to come from the pattern in the flight log.
 One sheet of letter paper (8.5 x 11 in, 4.5 g) folded into a delta wing.
 `plane.wingspan` and `plane.length` are in inches; wing area is
 wingspan x length / 2. `throw(speed, angle)` takes feet per second and degrees
-and returns the distance in whole feet. `plane.style = "jet"`, `plane.paper = "lined"` and `plane.color = "red"` change how the plane looks (not how it flies). `plane.nose_clips` and `plane.elevator`
+and returns the distance in whole feet. `plane.style = "jet"`, `plane.paper = "lined"` and `plane.color = "red"` change how the plane looks. The style also changes how it flies: the jet is sleek and needs a hard throw, the glider floats, the shuttle sinks fast (see `STYLE_FLIGHT` in `js/physics.js`). `plane.nose_clips` and `plane.elevator`
 exist in the model and are locked until the Backyard world is built.
 
 ## Tests
@@ -142,7 +144,7 @@ a `solve` list, then run the tests.
 
 ## Not built yet
 
-Backyard (wind, balance, glide ratio, `for` loops), Hills (gliders, `if`,
+Hills (gliders, `if`,
 functions), Airfield (powered flight, autopilot code), Helipad, the design
 search program, printable fold sheets with a real-flight log, and the AI
 flight engineer.

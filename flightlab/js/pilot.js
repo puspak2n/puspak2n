@@ -134,7 +134,7 @@ export function openMission(root, id, app) {
     scene: world.arena.scene, length: world.arena.length, ceiling: world.arena.ceiling,
     launchHeight: mission.launchHeight ?? world.arena.launchHeight,
     mark: mission.mark || null, obstacles: mission.obstacles || [], rings: mission.rings || [],
-    guessable: true, look: app.save.look,
+    guessable: true, look: app.save.look, wind: mission.wind || 0,
   });
   arena.onGuess = (ft) => { guessInput.value = String(ft); };
   guessInput.addEventListener('input', () => {
@@ -392,7 +392,7 @@ export function openMission(root, id, app) {
 
     const last = run.flights[run.flights.length - 1];
     if (last) {
-      let note = SAID[last.outcome] || '';
+      let note = `${SAID[last.outcome] || ''} Top height ${last.maxHeight} ft, ${last.time.toFixed(1)} s in the air.`;
       if (guess !== null) {
         const off = Math.round(Math.abs(guess - last.distance) * 10) / 10;
         note += off === 0 ? ` You guessed it exactly!` : ` You guessed ${guess}. Off by ${off}.`;

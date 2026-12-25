@@ -27,7 +27,19 @@ export const LIMITS = {
   elevator: [-10, 20],
 };
 
-export const DEFAULT_DESIGN = { wingspan: 4, length: 11, noseClips: 0, elevator: 5 };
+export const DEFAULT_DESIGN = { wingspan: 4, length: 11, noseClips: 0, elevator: 5, style: 'dart' };
+
+// How each fold changes the flying, compared with the plain dart:
+//   area  - how much of the paper ends up as wing
+//   span  - how much the shape acts like a longer or shorter wing
+//   drag  - how cleanly it cuts the air
+//   back  - how far back the lift acts (further back = steadier, nose-heavier)
+export const STYLE_FLIGHT = {
+  dart: { area: 1, span: 1, drag: 0.05, back: 0.5 },
+  jet: { area: 0.85, span: 1.15, drag: 0.04, back: 0.54 },      // sleek and fast: needs a hard throw
+  glider: { area: 1.3, span: 1.7, drag: 0.052, back: 0.5 },     // lots of wing: floats on a soft throw
+  shuttle: { area: 1.1, span: 0.75, drag: 0.062, back: 0.56 },  // stubby and steady: sinks fast
+};
 
 /** Wing area of the folded delta wing, in square inches. */
 export function wingAreaIn2(design) {
@@ -39,8 +51,9 @@ export function buildPlane(designIn = {}) {
   const d = { ...DEFAULT_DESIGN, ...designIn };
   const b = d.wingspan * IN;
   const L = d.length * IN;
-  const S = 0.5 * b * L;
-  const AR = (b * b) / S;
+  const fold = STYLE_FLIGHT[d.style] || STYLE_FLIGHT.dart;
+  const S = 0.5 * b * L * fold.area;
+  const AR = ((b * b) / (0.5 * b * L)) * fold.span;
   const paper = SHEET.massG / 1000;
   const clips = (d.noseClips * CLIP_MASS_G) / 1000;
   const mass = paper + clips;
@@ -48,7 +61,7 @@ export function buildPlane(designIn = {}) {
   // Balance point (centre of gravity) as a fraction of the length from the
   // nose. Folding puts most of the paper up front; clips pull it further.
   const xcg = (paper * 0.40 + clips * 0.06) / mass;
-  const xac = 0.50; // where the wing's lift acts on a delta wing
+  const xac = fold.back; // where the wing's lift acts
 
   const CLa = (2 * Math.PI * AR) / (2 + Math.sqrt(4 + AR * AR)); // Helmbold
   const alphaStall = Math.min(32, 12 + 14 / AR) * DEG;
@@ -59,7 +72,7 @@ export function buildPlane(designIn = {}) {
 
   return {
     design: d, b, L, S, AR, mass, xcg, xac, CLa, alphaStall, kInd, Iyy,
-    CD0: 0.05,
+    CD0: fold.drag,
     cm0: 0.005 * d.elevator,       // nose-up push from the bent-up back edge
     cq: 0.035 + 0.03 * CLa,        // pitch damping
     layers: (SHEET.widthIn * SHEET.lengthIn) / wingAreaIn2(d),

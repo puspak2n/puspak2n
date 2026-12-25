@@ -126,7 +126,7 @@ export async function createRunner() {
     fly: (speed, angle, wingspan, length, noseClips, elevator, color, style, paper) => {
       throwCount += 1;
       const result = simulate(
-        { wingspan, length, noseClips, elevator },
+        { wingspan, length, noseClips, elevator, style: style || 'dart' },
         { speed, angle, height: cfg.launchHeight },
         cfg.arena,
         { wobble: cfg.wobble, seed: (cfg.seed + throwCount * 7919) >>> 0, precision: cfg.precision },

@@ -171,6 +171,7 @@ canvas { display: block; }
   gap: 12px;
   padding: 8px 12px;
   color: #FFFFFF;
+  background: linear-gradient(rgba(21, 40, 74, 0.92), rgba(21, 40, 74, 0.55));
 }
 .hud-btn {
   flex: none;

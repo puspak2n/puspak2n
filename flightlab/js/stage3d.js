@@ -243,7 +243,10 @@ export class Stage3D {
     this.leftFt = s.launchHeight - 3.6 > 0.5 ? 5.5 : 4;
     this.room.clear();
     const gym = s.scene === 'gym';
-    const x0 = -this.leftFt - 3, x1 = s.length + 0.9, wide = x1 - x0, cx = (x0 + x1) / 2, deep = FRONT - BACK;
+    const yard = s.scene === 'yard';
+    this.topFt = yard ? 15 : s.ceiling;   // how much height the camera frames
+    this.three.background = new THREE.Color(yard ? '#9FD3F5' : INK);
+    const x0 = -this.leftFt - (yard ? 30 : 3), x1 = s.length + (yard ? 30 : 0.9), wide = x1 - x0, cx = (x0 + x1) / 2, deep = FRONT - BACK;
 
     this.three.add(this.lightRig());
 
@@ -251,11 +254,12 @@ export class Stage3D {
     const pxFt = Math.min(110, 4096 / wide);
     const floorTex = paint(Math.round(wide * pxFt), Math.round(deep * pxFt), (g, W, H) => {
       const X = (ft) => (ft - x0) * pxFt, Z = (ft) => (ft - BACK) * pxFt;
-      g.fillStyle = gym ? '#E0B877' : '#E9DCC3';
+      g.fillStyle = yard ? '#7CC168' : gym ? '#E0B877' : '#E9DCC3';
       g.fillRect(0, 0, W, H);
+      if (yard) { g.fillStyle = 'rgba(60, 140, 60, 0.35)'; for (let x = 0; x < W; x += pxFt * 4) g.fillRect(x, 0, pxFt * 2, H); }
       g.strokeStyle = gym ? 'rgba(130, 84, 26, 0.28)' : 'rgba(120, 100, 70, 0.3)';
       g.lineWidth = 2;
-      if (gym) { for (let z = BACK; z < FRONT; z += 0.5) { g.beginPath(); g.moveTo(0, Z(z)); g.lineTo(W, Z(z)); g.stroke(); } }
+      if (yard) { /* mown stripes only */ } else if (gym) { for (let z = BACK; z < FRONT; z += 0.5) { g.beginPath(); g.moveTo(0, Z(z)); g.lineTo(W, Z(z)); g.stroke(); } }
       else {
         for (let z = BACK; z < FRONT; z += 2) { g.beginPath(); g.moveTo(0, Z(z)); g.lineTo(W, Z(z)); g.stroke(); }
         for (let x = Math.ceil(x0 / 2) * 2; x < x1; x += 2) { g.beginPath(); g.moveTo(X(x), 0); g.lineTo(X(x), H); g.stroke(); }
@@ -287,13 +291,35 @@ export class Stage3D {
     floor.receiveShadow = true;
     this.room.add(floor);
 
+    if (yard) {
+      // A long fence, some trees, and a windsock that shows the wind.
+      this.room.add(box(wide, 4.5, 0.25, mat(0xC9A26B), cx, 2.25, BACK - 0.2));
+      for (let x = Math.ceil(x0 / 14) * 14; x < x1; x += 14) {
+        this.room.add(box(0.9, 7, 0.9, mat(0x7A5230), x + 5, 3.5, BACK - 3));
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(4.2, 14, 10), mat(0x3E9B4F));
+        crown.position.set(x + 5, 9.5, BACK - 3);
+        this.room.add(crown);
+      }
+      const wind = s.wind || 0;
+      this.room.add(box(0.14, 9, 0.14, mat(0x6F7F99), 6, 4.5, BACK + 1.2));
+      const sock = new THREE.Mesh(new THREE.ConeGeometry(0.7, 3.2, 16, 1, true), mat(0xF0575C, { side: THREE.DoubleSide }));
+      const droop = clamp(1 - Math.abs(wind) / 6, 0, 1) * 1.2;
+      sock.rotation.z = (wind < 0 ? 1 : -1) * (Math.PI / 2 - droop);
+      sock.position.set(6 + (wind < 0 ? -1.5 : 1.5) * Math.cos(droop), 8.6 - 1.5 * Math.sin(droop), BACK + 1.2);
+      this.room.add(sock);
+      const words = wind === 0 ? 'No wind' : `Wind ${Math.abs(wind)} ft/s ${wind < 0 ? 'against you' : 'behind you'}`;
+      const sign = label(words, { bg: wind === 0 ? 'rgba(21,40,74,0.8)' : '#E0531C', tall: 1.1 });
+      sign.position.set(6, 10.8, BACK + 1.2);
+      this.room.add(sign);
+    }
     // Walls and ceiling.
     const wallColor = gym ? 0xFBF3E2 : 0xEAF3FA;
-    this.room.add(box(wide, s.ceiling, 0.4, mat(wallColor), cx, s.ceiling / 2, BACK - 0.2, false));
-    this.room.add(box(0.8, s.ceiling, deep, mat(0x9FB0C8), s.length + 0.4, s.ceiling / 2, (BACK + FRONT) / 2, false));
-    const lid = box(wide, 0.3, 7.5, mat(0xC9D5E3), cx, s.ceiling + 0.15, BACK + 3.75, false);
-    this.room.add(lid);
-    for (let x = 5; x < s.length - 1; x += gym ? 15 : 8.5) {
+    if (!yard) {
+      this.room.add(box(wide, s.ceiling, 0.4, mat(wallColor), cx, s.ceiling / 2, BACK - 0.2, false));
+      this.room.add(box(0.8, s.ceiling, deep, mat(0x9FB0C8), s.length + 0.4, s.ceiling / 2, (BACK + FRONT) / 2, false));
+      this.room.add(box(wide, 0.3, 7.5, mat(0xC9D5E3), cx, s.ceiling + 0.15, BACK + 3.75, false));
+    }
+    for (let x = 5; !yard && x < s.length - 1; x += gym ? 15 : 8.5) {
       this.room.add(box(1.8, 0.12, 0.9, new THREE.MeshBasicMaterial({ color: 0xFFF1BD }), x, s.ceiling - 0.07, -1.5, false));
     }
 
@@ -316,6 +342,8 @@ export class Stage3D {
       rim.rotation.x = Math.PI / 2;
       rim.position.set(s.length - 1.15, 10, 0);
       this.room.add(rim);
+    } else if (yard) {
+      this.board = null;
     } else {
       this.board = null;
       this.room.add(box(wide, 0.2, 0.06, mat(0xF7B84B), cx, 3.3, BACK + 0.05, false));
@@ -351,7 +379,7 @@ export class Stage3D {
     const rig = new THREE.Group();
     rig.add(new THREE.HemisphereLight(0xffffff, 0xd8c8a8, 1.9));
     const sun = new THREE.DirectionalLight(0xfff4dd, 1.5);
-    sun.position.set(s.length * 0.35, s.ceiling + 22, 16);
+    sun.position.set(s.length * 0.35, Math.min(s.ceiling, 22) + 22, 16);
     sun.target.position.set(s.length * 0.5, 0, 0);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -396,9 +424,10 @@ export class Stage3D {
       const zone = new THREE.Mesh(new THREE.PlaneGeometry(s.length - m.from, 5), new THREE.MeshBasicMaterial({ color: 0x1B8A5A, transparent: true, opacity: 0.32 }));
       zone.rotation.x = -Math.PI / 2;
       zone.position.set((m.from + s.length) / 2, 0.03, -1.6);
+      if (s.scene === 'yard') zone.material.color.setHex(0xFFF27A);
       this.props.add(zone);
       this.zone = zone;
-      const poleH = Math.min(3.4, s.ceiling * 0.36);
+      const poleH = 3;
       this.props.add(box(0.1, poleH, 0.1, mat(0x1B8A5A), m.from, poleH / 2, -1.2));
       const check = paint(96, 64, (g) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) % 2 ? '#FFFFFF' : '#1B8A5A'; g.fillRect(i * 32, j * 32, 32, 32); } });
       const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.72), new THREE.MeshBasicMaterial({ map: check, side: THREE.DoubleSide }));
@@ -687,17 +716,19 @@ export class Stage3D {
     const aspect = this.w / vis;
     const tanV = Math.tan((this.camera.fov / 2) * DEG);
     if (!follow) {
-      const span = this.leftFt + s.length + 1.2, tall = s.ceiling + 1.6;
+      // Outdoors the range is long, so frame as far as the last landing (at least 45 ft).
+      const far = s.scene === 'yard' ? clamp(Math.max(45, ...[this.flight, ...this.runFlights].filter(Boolean).map((f) => f.distance + 8), (s.mark ? s.mark.from : 0) + 10), 45, s.length) : s.length;
+      const span = this.leftFt + far + 1.2, tall = this.topFt + 1.6;
       const dist = Math.max(span / 2 / (tanV * aspect), tall / 2 / tanV) * 1.04 + 2;
-      const cx = (s.length + 0.6 - this.leftFt) / 2;
-      return { tgt: new THREE.Vector3(cx, s.ceiling * 0.46, 0), pos: new THREE.Vector3(cx - span * 0.05, s.ceiling * 0.46 + dist * 0.16, dist), bottom: this.insets.bottom };
+      const cx = (far + 0.6 - this.leftFt) / 2;
+      return { tgt: new THREE.Vector3(cx, this.topFt * 0.46, 0), pos: new THREE.Vector3(cx - span * 0.05, this.topFt * 0.46 + dist * 0.16, dist), bottom: this.insets.bottom };
     }
     const at = an.stage === 'windup' ? { x: 0, y: s.launchHeight } : this.sampleAt(this.simTime);
-    const viewTall = Math.min(s.ceiling + 0.5, 11);
+    const viewTall = Math.min(this.topFt + 0.5, 11);
     const dist = viewTall / 2 / tanV + 1;
     const tx = clamp(at.x + 2.5, 1, s.length - 2);
     // In a tall room, keep some floor in view below the plane so its height can be judged.
-    const ty = s.ceiling <= 12 ? s.ceiling * 0.46 : clamp(at.y * 0.62 + 1.2, viewTall * 0.4, s.ceiling - viewTall * 0.4);
+    const ty = this.topFt <= 12 ? this.topFt * 0.46 : clamp(at.y * 0.62 + 1.2, viewTall * 0.4, Math.max(viewTall * 0.4, s.ceiling - viewTall * 0.4));
     return { tgt: new THREE.Vector3(tx, ty, 0), pos: new THREE.Vector3(tx - dist * 0.42, ty + dist * 0.16, dist * 0.9), bottom: 0 };
   }
 

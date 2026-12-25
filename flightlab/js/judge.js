@@ -64,14 +64,14 @@ export function runConfig(world, mission, seed = 1, look = PLAIN_LOOK) {
     },
     wobble: mission.wobble ?? 0,
     seed,
-    precision: mission.precision ?? 0,
+    precision: mission.precision ?? world.precision ?? 0,
   };
 }
 
 /** A throw's identity, used to tell a new throw from a repeat. */
 export function signature(flight) {
   const d = flight.design;
-  return [d.wingspan, d.length, d.noseClips, d.elevator, flight.launch.speed, flight.launch.angle, flight.launch.height].join('/');
+  return [d.style, d.wingspan, d.length, d.noseClips, d.elevator, flight.launch.speed, flight.launch.angle, flight.launch.height].join('/');
 }
 
 /** Numbers that appear in printed output, e.g. "It flew 21 feet" gives [21]. */

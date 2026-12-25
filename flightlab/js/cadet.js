@@ -49,6 +49,36 @@ export const CADET = [
     id: 'c7', plane: 'spaceshuttle', title: 'Just right', say: 'Land on the little mat. Not too far. Not too short.',
     speed: 10, angle: 0, controls: ['speed', 'angle'], mark: { kind: 'mat', from: 20, to: 21 }, test: onMat({ from: 20, to: 21 }),
   },
+  // Level 2: two settings at once, tighter targets, bigger numbers.
+  {
+    id: 'c9', plane: 'harrier', title: 'Ring up high', say: 'The ring is up high. Use speed and angle to fly through it.',
+    speed: 10, angle: 0, controls: ['speed', 'angle'], rings: [{ x: 12, y: 6, r: 1 }],
+    test: (f) => ringPass(f, { x: 12, y: 6, r: 1 }) !== null,
+  },
+  {
+    id: 'c10', plane: 'eagle', title: 'Under the beam', say: 'A beam is in the way. Make angle less than zero to aim down. Land past the flag.',
+    speed: 25, angle: 0, controls: ['speed', 'angle'], mark: { kind: 'line', from: 25 },
+    obstacles: [{ name: 'beam', x: 14, y: 5.5, w: 1, h: 2.5 }], test: (f) => f.distance >= 25 && !f.events.length,
+  },
+  {
+    id: 'c11', plane: 'whitewings', title: 'Ring, then mat', say: 'Go through the ring. Then land on the mat.',
+    speed: 8, angle: 0, controls: ['speed', 'angle'], rings: [{ x: 8, y: 2.9, r: 1 }], mark: { kind: 'mat', from: 14, to: 17 },
+    test: (f) => ringPass(f, { x: 8, y: 2.9, r: 1 }) !== null && f.distance >= 14 && f.distance <= 17 && !f.events.length,
+  },
+  {
+    id: 'c12', plane: 'wright', title: 'Big count', kind: 'count', say: 'Tap FLY. Then count the jumps back to the star.',
+    speed: 22, angle: 0, controls: [], star: 15, ask: 'How many feet past the star?',
+  },
+  {
+    id: 'c13', plane: 'orbiter', title: 'Over and through', say: 'Go over the boxes and through the ring.',
+    speed: 15, angle: 0, controls: ['speed', 'angle'], rings: [{ x: 12, y: 6, r: 1 }],
+    obstacles: [{ name: 'boxes', x: 7, y: 0, w: 1.5, h: 5 }],
+    test: (f) => ringPass(f, { x: 12, y: 6, r: 1 }) !== null && !f.events.length,
+  },
+  {
+    id: 'c14', plane: 'blackbird', title: 'The far mat', say: 'The mat is far away and small. Land on it.',
+    speed: 10, angle: 0, controls: ['speed', 'angle'], mark: { kind: 'mat', from: 24, to: 25 }, test: onMat({ from: 24, to: 25 }),
+  },
 ];
 
 const LOOKS = [
@@ -68,10 +98,12 @@ export function advise(mission, flight) {
   if (flight.outcome === 'hit:boxes') return 'Bonk! It hit the boxes. Make angle bigger.';
   if (flight.outcome === 'hit:ceiling') return 'Bonk! It hit the top. Make angle smaller.';
   if (flight.outcome === 'hit:wall') return 'It hit the wall! Make speed smaller.';
-  if (mission.rings) {
+  if (mission.rings && ringPass(flight, mission.rings[0]) === null) {
     const ring = mission.rings[0];
     const at = flight.path.find((p) => p.x >= ring.x);
-    return !at || at.y < ring.y ? 'Too low. Make speed bigger.' : 'Too high. Make speed smaller.';
+    const both = mission.controls.includes('angle');
+    if (!at || at.y < ring.y) return both ? 'Too low for the ring. Make speed or angle bigger.' : 'Too low. Make speed bigger.';
+    return both ? 'Too high for the ring. Make speed or angle smaller.' : 'Too high. Make speed smaller.';
   }
   const m = mission.mark;
   if (m && flight.distance < m.from) return 'Too short. Make speed bigger.';

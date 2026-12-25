@@ -115,6 +115,54 @@ export const PLANES = [
     fact: ['Speed tested', 'Mach 7'],
     short: 'This paper plane is shaped like a space shuttle.',
   },
+  {
+    id: 'wright',
+    name: 'The Wright Flyer',
+    tag: 'The first powered flight',
+    story: 'On December 17, 1903, at Kitty Hawk in North Carolina, Orville Wright flew this plane for 12 seconds and 120 feet. It was the first powered, controlled airplane flight. He and his brother Wilbur chose Kitty Hawk for its steady wind, and they took off straight into it. Their longest flight that day lasted 59 seconds.',
+    fact: ['First flight', '120 feet in 12 seconds'],
+    short: 'This is the Wright Flyer. It was the first airplane to fly.',
+  },
+  {
+    id: 'spirit',
+    name: 'Spirit of St. Louis',
+    tag: 'New York to Paris, alone',
+    story: 'In May 1927 Charles Lindbergh flew this plane from New York to Paris without stopping. It took about 33 and a half hours and he was alone the whole way. A huge fuel tank sat in front of him, right at the balance point, so the plane stayed balanced as the fuel burned. He could not see straight ahead.',
+    fact: ['Time in the air', 'about 33.5 hours'],
+    short: 'This plane flew across the ocean with one pilot.',
+  },
+  {
+    id: 'eagle',
+    name: 'F-15 Eagle',
+    tag: 'Twin tails, twice the speed of sound',
+    story: 'The F-15 is a fighter jet with two engines and two tall tail fins, and it first flew in 1972. It can fly faster than twice the speed of sound. Its whole tail planes tilt to point the nose up and down, doing the job the bent back edge does on your paper plane.',
+    fact: ['Top speed', 'more than Mach 2'],
+    short: 'This jet has two tails. It is very, very fast.',
+  },
+  {
+    id: 'orbiter',
+    name: 'The Space Shuttle',
+    tag: 'A glider from space',
+    story: 'The Space Shuttle came home from space with its engines off. It was a glider, and a steep one: about 4 and a half feet forward for each foot it dropped. That is close to your paper plane. The pilots had one chance to land, with no way to go around.',
+    fact: ['Glide ratio', 'about 4.5'],
+    short: 'The Space Shuttle lands with no engines. It glides.',
+  },
+  {
+    id: 'blackbird',
+    name: 'SR-71 Blackbird',
+    tag: 'More than three times the speed of sound',
+    story: 'The SR-71 Blackbird flew faster than three times the speed of sound, more than 2,000 miles an hour, and higher than 80,000 feet. At that speed the air heated its skin so much that the whole plane grew several inches longer in flight. Engineers tested shapes like it again and again before one worked.',
+    fact: ['Top speed', 'more than Mach 3'],
+    short: 'The Blackbird is one of the fastest jets ever made.',
+  },
+  {
+    id: 'sailplane',
+    name: 'The Sailplane',
+    tag: 'Flies for hours with no engine',
+    story: 'A sailplane is a glider with long, thin wings. The best ones glide more than 50 feet forward for each foot they drop, which is over ten times better than a paper plane. Pilots circle in rising warm air to climb, and can stay up for hours and cross hundreds of miles.',
+    fact: ['Glide ratio', 'more than 50'],
+    short: 'A sailplane has long wings. It flies with no engine.',
+  },
 ];
 
 export const planeById = (id) => PLANES.find((p) => p.id === id) || null;
@@ -136,6 +184,12 @@ const ART = {
   skyking: `<polygon points="50,16 92,50 92,98 8,98 8,50" ${SHAPE}/><polygon points="50,16 66,29 34,29" ${SHADE}/><path d="M50 16V98M16 56V98M84 56V98" ${FOLD}/>`,
   blackburn: `<polygon points="20,22 80,22 92,104 8,104" ${SHAPE}/><polygon points="20,22 80,22 82,38 18,38" ${SHADE}/><path d="M50 22V104" ${FOLD}/>`,
   spaceshuttle: `<path d="M50 6C58 10 60 22 60 42L90 96V108H10V96L40 42C40 22 42 10 50 6Z" ${SHAPE}/><path d="M50 6V108M40 42L44 108M60 42L56 108" ${FOLD}/>`,
+  wright: `<rect x="6" y="34" width="88" height="14" rx="2" ${SHAPE}/><rect x="6" y="56" width="88" height="14" rx="2" ${SHAPE}/><rect x="34" y="12" width="32" height="8" rx="2" ${SHAPE}/><rect x="42" y="96" width="16" height="12" rx="2" ${SHAPE}/><path d="M44 20V34M56 20V34M46 70V96M54 70V96" stroke="#FFFFFF" stroke-width="2"/>`,
+  spirit: `<rect x="45" y="14" width="10" height="92" rx="5" ${SHAPE}/><rect x="4" y="34" width="92" height="15" rx="3" ${SHAPE}/><rect x="32" y="96" width="36" height="9" rx="3" ${SHAPE}/><circle cx="50" cy="12" r="5" ${SHADE}/>`,
+  eagle: `<path d="M50 4L56 34L66 44L94 78V90L62 84L64 100L76 108V114H24V108L36 100L38 84L6 90V78L34 44L44 34Z" ${SHAPE}/><path d="M42 70V112M58 70V112" ${FOLD}/><ellipse cx="50" cy="26" rx="3" ry="8" ${SHADE}/>`,
+  orbiter: `<path d="M50 6C58 10 60 22 60 42L90 96V108H10V96L40 42C40 22 42 10 50 6Z" ${SHAPE}/><rect x="42" y="104" width="16" height="8" ${SHADE}/><path d="M50 30V104" ${FOLD}/>`,
+  blackbird: `<path d="M50 2L55 44L92 92V100L60 96L58 116H42L40 96L8 100V92L45 44Z" fill="#2B3345" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><ellipse cx="28" cy="84" rx="5" ry="18" fill="#4A5568" stroke="#FFFFFF" stroke-width="1.5"/><ellipse cx="72" cy="84" rx="5" ry="18" fill="#4A5568" stroke="#FFFFFF" stroke-width="1.5"/>`,
+  sailplane: `<rect x="47" y="10" width="6" height="100" rx="3" ${SHAPE}/><polygon points="2,44 47,38 53,38 98,44 98,49 53,50 47,50 2,49" ${SHAPE}/><polygon points="34,102 47,99 53,99 66,102 66,106 34,106" ${SHAPE}/>`,
 };
 
 /** An SVG sketch of a plane from above, on blueprint paper. */
