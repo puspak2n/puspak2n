@@ -29,3 +29,11 @@ for (const mission of CADET) {
     }
   });
 }
+
+test('typing missions ask for a word the game knows, and start without it', () => {
+  for (const m of CADET.filter((x) => x.word)) {
+    assert.ok(['color', 'style'].includes(m.word.name), m.id);
+    assert.notEqual(m.word.want, m.word.start, m.id);
+  }
+  assert.equal(CADET.filter((x) => x.typed).length, 6);
+});

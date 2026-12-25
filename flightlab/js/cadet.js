@@ -79,7 +79,42 @@ export const CADET = [
     id: 'c14', plane: 'blackbird', title: 'The far mat', say: 'The mat is far away and small. Land on it.',
     speed: 10, angle: 0, controls: ['speed', 'angle'], mark: { kind: 'mat', from: 24, to: 25 }, test: onMat({ from: 24, to: 25 }),
   },
+  // Level 3: typing. The numbers, and then whole words, are typed into the code.
+  {
+    id: 'c15', plane: 'catapult', typed: true, title: 'Type the speed', say: 'Now you type. Tap the yellow box. Type a speed. Land on the mat.',
+    speed: 8, angle: 0, controls: ['speed'], mark: { kind: 'mat', from: 14, to: 17 }, test: onMat({ from: 14, to: 17 }),
+  },
+  {
+    id: 'c16', plane: 'x1', typed: true, title: 'Type two numbers', say: 'Type a speed and an angle. Fly through the ring.',
+    speed: 10, angle: 0, controls: ['speed', 'angle'], rings: [{ x: 12, y: 6, r: 1 }],
+    test: (f) => ringPass(f, { x: 12, y: 6, r: 1 }) !== null,
+  },
+  {
+    id: 'c17', plane: 'concorde', typed: true, title: 'A red plane', say: 'Type the word red to paint the plane. Then land past the flag.',
+    speed: 10, angle: 0, controls: ['speed'], word: { name: 'color', want: 'red', start: 'white' },
+    mark: { kind: 'line', from: 15 }, test: (f) => f.distance >= 15,
+  },
+  {
+    id: 'c18', plane: 'x15', typed: true, title: 'Minus ten', say: 'A beam is in the way. Type an angle less than zero, like -5. Land past the flag.',
+    speed: 25, angle: 0, controls: ['speed', 'angle'], mark: { kind: 'line', from: 25 },
+    obstacles: [{ name: 'beam', x: 14, y: 5.5, w: 1, h: 2.5 }], test: (f) => f.distance >= 25 && !f.events.length,
+  },
+  {
+    id: 'c19', plane: 'voyager', typed: true, title: 'A jet', say: 'Type the word jet to change the plane. Then fly it through the ring.',
+    speed: 8, angle: 0, controls: ['speed'], word: { name: 'style', want: 'jet', start: 'dart' },
+    rings: [{ x: 8, y: 2.9, r: 1 }], test: (f) => ringPass(f, { x: 8, y: 2.9, r: 1 }) !== null,
+  },
+  {
+    id: 'c20', plane: 'albatross', typed: true, title: 'Blue plane, far mat', say: 'Make the plane blue. Then land on the far mat.',
+    speed: 10, angle: 0, controls: ['speed', 'angle'], word: { name: 'color', want: 'blue', start: 'white' },
+    mark: { kind: 'mat', from: 20, to: 22 }, test: onMat({ from: 20, to: 22 }),
+  },
 ];
+
+const WORDS = {
+  color: ['white', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black'],
+  style: ['dart', 'jet', 'glider', 'shuttle', 'hybrid'],
+};
 
 const LOOKS = [
   { style: 'dart', paper: 'plain', color: 'white' }, { style: 'jet', paper: 'lined', color: 'white' },
@@ -115,7 +150,9 @@ export function openCadet(root, id, app) {
   const index = CADET.findIndex((m) => m.id === id);
   if (index < 0 || !app.cadetOpen(id)) { location.hash = '#cadet'; return () => {}; }
   const mission = CADET[index];
-  const state = { speed: mission.speed, angle: mission.angle, busy: false, alive: true };
+  const state = { speed: mission.speed, angle: mission.angle, busy: false, alive: true, word: mission.word ? mission.word.start : '' };
+  // A typing mission starts with the plain plane, so the typed word is what changes it.
+  const baseLook = () => (mission.word ? { style: 'dart', paper: 'plain', color: 'white' } : app.save.look);
 
   const canvas = h('canvas', { class: 'stage', 'aria-label': 'The hallway, the thrower and the plane' });
   const sayText = h('p', { class: 'say' }, mission.say);
@@ -147,7 +184,7 @@ export function openCadet(root, id, app) {
   const arena = createStage(canvas);
   arena.setScene({
     ...ROOM, mark: mission.mark || null, obstacles: mission.obstacles || [], rings: mission.rings || [],
-    star: mission.star ? { at: mission.star } : null, look: app.save.look,
+    star: mission.star ? { at: mission.star } : null, look: baseLook(),
   });
   const fit = () => {
     const tall = screen.getBoundingClientRect().height;
@@ -200,7 +237,50 @@ export function openCadet(root, id, app) {
     nextButton.replaceChildren(next ? 'Next' : 'All done', h('span', { html: icons.next(28) }));
   }
 
+  /** A box in the code to type a number into (level 3). */
+  function typeBox(name) {
+    const box = h('input', {
+      class: 'type-in', type: 'text', inputmode: name === 'angle' ? 'text' : 'numeric', maxlength: '3', value: String(state[name]),
+      autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': `Type the ${name}`,
+    });
+    box.addEventListener('input', () => {
+      const n = Number(box.value.trim());
+      state[name] = box.value.trim() === '' || Number.isNaN(n) ? null : n;
+      if (state.speed !== null && state.angle !== null) arena.set({ aim: { speed: state.speed, angle: state.angle } });
+    });
+    return h('span', { class: 'arg live' }, `${name}=`, box);
+  }
+
+  /** A box to type a word into, already inside its quote marks. */
+  function wordBox() {
+    const box = h('input', {
+      class: 'type-in word', type: 'text', maxlength: '8', value: state.word,
+      autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', 'aria-label': `Type the ${mission.word.name}`,
+    });
+    box.addEventListener('input', () => {
+      state.word = box.value.trim().toLowerCase();
+      if (WORDS[mission.word.name].includes(state.word)) arena.set({ look: { ...baseLook(), [mission.word.name]: state.word } });
+    });
+    return h('div', { class: 'code-line' }, 'plane.', h('span', { class: 'prop' }, mission.word.name), ' = "', box, '"');
+  }
+
+  /** Says what is wrong with what was typed, in words a new reader can follow. Empty when it is fine. */
+  function typingProblem() {
+    for (const name of mission.controls) {
+      const rule = STEP[name], v = state[name];
+      if (v === null) return `Type a number for ${name}.`;
+      if (!Number.isInteger(v)) return `Use a whole number for ${name}.`;
+      if (v > rule.max) return `${name} is too big. The most is ${rule.max}.`;
+      if (v < rule.min) return `${name} is too small. The least is ${rule.min}.`;
+    }
+    if (mission.word && !WORDS[mission.word.name].includes(state.word)) {
+      return state.word === '' ? `Type a ${mission.word.name} in the box.` : `I do not know the ${mission.word.name} ${state.word}. Check the letters.`;
+    }
+    return '';
+  }
+
   function stepper(name) {
+    if (mission.typed && mission.controls.includes(name)) return typeBox(name);
     const rule = STEP[name];
     const value = h('span', { class: 'num' }, state[name]);
     if (!mission.controls.includes(name)) return h('span', { class: 'arg' }, `${name}=`, value);
@@ -220,7 +300,11 @@ export function openCadet(root, id, app) {
 
   function renderCode() {
     arena.set({ aim: { speed: state.speed, angle: state.angle } });
-    codeLine.replaceChildren(h('span', { class: 'fn' }, 'throw'), '(', stepper('speed'), ', ', stepper('angle'), ')');
+    const throwLine = [h('span', { class: 'fn' }, 'throw'), '(', stepper('speed'), ', ', stepper('angle'), ')'];
+    if (mission.word) {
+      codeLine.classList.add('two-lines');
+      codeLine.replaceChildren(wordBox(), h('div', { class: 'code-line' }, throwLine));
+    } else codeLine.replaceChildren(...throwLine);
   }
 
   function win(words) {
@@ -283,6 +367,11 @@ export function openCadet(root, id, app) {
 
   async function fly() {
     if (state.busy) { arena.skip(); return; }
+    if (mission.typed) {
+      const problem = typingProblem();
+      if (problem) { resultText.textContent = problem; resultText.className = 'cadet-result'; speak(problem); return; }
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // put the keyboard away to watch the flight
+    }
     state.busy = true;
     sfx.wake();
     sheet.hidden = true;
@@ -293,12 +382,17 @@ export function openCadet(root, id, app) {
     arena.beginRun();
     screen.classList.add('flying');
     const flight = flyCadet(mission, state.speed, state.angle);
-    flight.look = app.save.look;
+    flight.look = mission.word ? { ...baseLook(), [mission.word.name]: state.word } : app.save.look;
     await arena.play(flight, { rate: 0.45 });
     if (!state.alive) return;
     screen.classList.remove('flying');
     state.busy = false;
     if (mission.kind === 'count') { askCount(flight); return; }
+    if (mission.word && state.word !== mission.word.want && mission.test(flight)) {
+      arena.shrug();
+      resultText.textContent = `Good flight! But the mission asks for ${mission.word.want}. Type ${mission.word.want} in the top box.`;
+      return;
+    }
     if (mission.test(flight)) {
       win(`You did it! The plane went ${feet(flight.distance)}.`);
     } else {
