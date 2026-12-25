@@ -9,6 +9,7 @@ import { openMission } from './pilot.js';
 import { Python } from './python.js';
 import { Arena } from './arena.js';
 import { simulate } from './physics.js';
+import * as sfx from './sfx.js';
 
 const root = document.getElementById('app');
 const built = WORLDS.filter((w) => !w.soon);
@@ -58,7 +59,7 @@ function route() {
 
 function showHome() {
   let alive = true;
-  const canvas = h('canvas', { class: 'arena-canvas', 'aria-label': 'A paper plane flying down a hallway' });
+  const canvas = h('canvas', { class: 'stage', 'aria-label': 'A kid throwing a paper plane down a hallway' });
   const demoCode = h('code', { class: 'demo-code' });
   const demoResult = h('span', { class: 'demo-result' });
   const eraseButton = h('button', { class: 'btn quiet', type: 'button' }, 'Erase all progress');
@@ -81,55 +82,72 @@ function showHome() {
     route();
   });
 
-  root.replaceChildren(h('main', { class: 'home' },
+  const top = h('header', { class: 'home-top' },
     // Shown only when the page runs as a Claude artifact: its share and comment controls.
     h('claude-header', { class: 'platform-row' }),
-    h('header', { class: 'home-head' },
-      h('div', { class: 'brand' }, h('span', { class: 'brand-mark', html: icons.plane(44) }), h('h1', null, 'Flight Lab')),
-      h('p', { class: 'tagline' }, 'Build paper planes with real Python. Guess, fly, measure, rebuild.')),
-    h('section', { class: 'hero' },
-      h('div', { class: 'arena-box' }, canvas),
-      h('p', { class: 'demo' }, demoCode, demoResult)),
-    h('section', { class: 'modes' },
+    h('div', { class: 'brand' }, h('span', { class: 'brand-mark', html: icons.plane(46) }), h('h1', null, 'Flight Lab')),
+    h('p', { class: 'tagline' }, 'Build a paper plane with real Python. Throw it. Beat the mission.'),
+    h('p', { class: 'demo' }, demoCode, demoResult));
+  const bottom = h('section', { class: 'home-bottom' },
+    h('div', { class: 'modes' },
       h('a', { class: 'mode pilot', href: '#missions' },
         h('h2', null, 'Pilot'),
         h('p', null, 'Type Python to design the plane and throw it. Needs a keyboard. Ages 8 and up.'),
         h('span', { class: 'mode-foot' },
           h('span', { class: 'tally' }, h('span', { class: 'star on', html: icons.star(18) }), `${pilotStars()} of ${pilotMissions.length * 3}`),
-          h('span', { class: 'mode-go' }, 'Open missions', h('span', { html: icons.next(18) })))),
+          h('span', { class: 'mode-go' }, 'Play', h('span', { html: icons.next(18) })))),
       h('a', { class: 'mode cadet-mode', href: '#cadet' },
         h('h2', null, 'Cadet'),
         h('p', null, 'Tap the numbers, then fly. Short words and a read-aloud button. For new readers.'),
         h('span', { class: 'mode-foot' },
           h('span', { class: 'tally' }, h('span', { class: 'star on', html: icons.star(18) }), `${cadetStars()} of ${CADET.length}`),
-          h('span', { class: 'mode-go' }, 'Start flying', h('span', { html: icons.next(18) }))))),
+          h('span', { class: 'mode-go' }, 'Play', h('span', { html: icons.next(18) }))))),
     h('details', { class: 'grownups' },
       h('summary', null, 'For grown-ups'),
       h('div', { class: 'grownups-body' },
         h('p', null, 'Pilot mode teaches Python (functions, variables, arithmetic), measuring and predicting, area, averages and negative numbers, along with lift, drag, stall and glide. Cadet mode practises counting, bigger and smaller, and counting on.'),
         h('p', null, 'Every flight is worked out from gravity, lift and drag. Nothing is scripted, so new ideas can be tested.'),
         h('p', null, 'Progress is saved on this device only. There are no accounts and no ads, and nothing is sent anywhere.'),
-        h('div', { class: 'grownups-actions' }, unlockButton, eraseButton)))));
+        h('div', { class: 'grownups-actions' }, unlockButton, eraseButton))));
+  const screen = h('main', { class: 'game home' }, h('div', { class: 'stage-box' }, canvas), top, bottom);
+  root.replaceChildren(screen);
 
   const arena = new Arena(canvas);
-  arena.setScene({ scene: 'hallway', length: 32, ceiling: 8, launchHeight: 4 });
-  const demos = [{ speed: 20, angle: 5 }, { speed: 14, angle: 0 }, { speed: 25, angle: -10 }, { speed: 18, angle: 45 }];
+  arena.setScene({ scene: 'hallway', length: 32, ceiling: 8, launchHeight: 4, rings: [{ x: 12, y: 4.4, r: 1 }] });
+  arena.follow = false; // the title and buttons sit over the scene, so keep the whole room in view
+  arena.quiet = true;   // the demo flies silently
+  const fit = () => {
+    const tall = screen.getBoundingClientRect().height;
+    arena.setInsets({ top: top.getBoundingClientRect().height, bottom: Math.min(bottom.getBoundingClientRect().height, tall * 0.5) });
+  };
+  const watcher = new ResizeObserver(fit);
+  watcher.observe(top);
+  watcher.observe(bottom);
+  watcher.observe(screen);
+  fit();
+
+  const demos = [
+    { speed: 20, angle: 5, color: 'white' }, { speed: 14, angle: 0, color: 'red' },
+    { speed: 25, angle: -10, color: 'blue' }, { speed: 18, angle: 45, color: 'yellow' },
+  ];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   (async () => {
     for (let i = 0; alive; i++) {
       const d = demos[i % demos.length];
-      const flight = simulate({}, { ...d, height: 4 }, { length: 32, ceiling: 8 });
+      const flight = simulate({}, { speed: d.speed, angle: d.angle, height: 4 }, { length: 32, ceiling: 8 });
+      flight.look = { color: d.color };
       demoCode.textContent = `throw(speed=${d.speed}, angle=${d.angle})`;
       demoResult.textContent = '';
-      await arena.play(flight, 0.6);
+      arena.set({ aim: { speed: d.speed, angle: d.angle } });
+      arena.beginRun();
+      await arena.play(flight, { rate: 0.5 });
       if (!alive) return;
       demoResult.textContent = `${flight.distance} ft`;
-      if (prefersStill()) return;
-      await wait(1800);
+      await wait(1700);
     }
   })();
 
-  return () => { alive = false; arena.destroy(); };
+  return () => { alive = false; watcher.disconnect(); arena.destroy(); };
 }
 
 // ---- pilot mission list -------------------------------------------------
@@ -199,6 +217,7 @@ function showCadetList() {
 
 function start(data) {
   app.save = load(data && data.save);
+  sfx.setSound(app.save.sound !== false);
   window.addEventListener('hashchange', route);
   route();
 }

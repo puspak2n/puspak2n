@@ -1,10 +1,11 @@
 // Cadet mode: for new readers. The real line of Python is on screen, but the
 // numbers are changed by tapping. Words are short, and a speaker button
-// reads them aloud.
+// reads them aloud. The scene fills the screen, as in Pilot mode.
 
 import { h, icons, speak, feet } from './ui.js';
 import { Arena } from './arena.js';
-import { simulate } from './physics.js';
+import { simulate, ringPass } from './physics.js';
+import * as sfx from './sfx.js';
 
 const ROOM = { scene: 'hallway', length: 26, ceiling: 8, launchHeight: 4, cadet: true };
 const STEP = { speed: { min: 4, max: 25, by: 1 }, angle: { min: -10, max: 40, by: 5 } };
@@ -19,6 +20,11 @@ export const CADET = [
   {
     id: 'c2', title: 'Go far', say: 'Make speed a bigger number. Land past the flag.',
     speed: 8, angle: 0, controls: ['speed'], mark: { kind: 'line', from: 15 }, test: (f) => f.distance >= 15,
+  },
+  {
+    id: 'c8', title: 'Through the ring', say: 'Fly the plane through the ring. Make speed bigger.',
+    speed: 8, angle: 0, controls: ['speed'], rings: [{ x: 8, y: 2.9, r: 1 }],
+    test: (f) => ringPass(f, { x: 8, y: 2.9, r: 1 }) !== null,
   },
   {
     id: 'c3', title: 'Land on the mat', say: 'Land on the blue mat. Make speed a smaller number.',
@@ -53,6 +59,11 @@ export function advise(mission, flight) {
   if (flight.outcome === 'hit:boxes') return 'Bonk! It hit the boxes. Make angle bigger.';
   if (flight.outcome === 'hit:ceiling') return 'Bonk! It hit the top. Make angle smaller.';
   if (flight.outcome === 'hit:wall') return 'It hit the wall! Make speed smaller.';
+  if (mission.rings) {
+    const ring = mission.rings[0];
+    const at = flight.path.find((p) => p.x >= ring.x);
+    return !at || at.y < ring.y ? 'Too low. Make speed bigger.' : 'Too high. Make speed smaller.';
+  }
   const m = mission.mark;
   if (m && flight.distance < m.from) return 'Too short. Make speed bigger.';
   if (m && m.kind === 'mat' && flight.distance > m.to) return 'Too far. Make speed smaller.';
@@ -63,36 +74,62 @@ export function openCadet(root, id, app) {
   const index = CADET.findIndex((m) => m.id === id);
   if (index < 0 || !app.cadetOpen(id)) { location.hash = '#cadet'; return () => {}; }
   const mission = CADET[index];
-  const state = { speed: mission.speed, angle: mission.angle, busy: false, alive: true, landed: null };
+  const state = { speed: mission.speed, angle: mission.angle, busy: false, alive: true };
 
-  const canvas = h('canvas', { class: 'arena-canvas', 'aria-label': 'The hallway and the plane' });
+  const canvas = h('canvas', { class: 'stage', 'aria-label': 'The hallway, the thrower and the plane' });
   const sayText = h('p', { class: 'say' }, mission.say);
   const resultText = h('p', { class: 'cadet-result', 'aria-live': 'polite' });
   const choices = h('div', { class: 'choices' });
   const codeLine = h('div', { class: 'cadet-code', 'aria-label': 'The code that throws the plane' });
-  const flyButton = h('button', { class: 'btn fly huge', type: 'button', onclick: fly }, h('span', { html: icons.plane(30) }), 'FLY');
+  const flyButton = h('button', { class: 'fly-round big', type: 'button', onclick: fly }, h('span', { html: icons.plane(34) }), h('span', { class: 'fly-word' }, 'Fly'));
   const nextButton = h('a', { class: 'btn next huge', hidden: true });
-  const starBox = h('div', { class: 'bar-stars' });
-
-  root.replaceChildren(h('main', { class: 'cadet' },
-    h('header', { class: 'bar' },
-      h('a', { class: 'btn back', href: '#cadet' }, h('span', { html: icons.back() }), 'Back'),
-      h('div', { class: 'bar-title' },
-        h('span', { class: 'eyebrow' }, `Cadet · ${index + 1} of ${CADET.length}`),
-        h('h1', null, mission.title)),
-      starBox),
-    h('section', { class: 'stage' }, h('div', { class: 'arena-box' }, canvas)),
-    h('section', { class: 'cadet-panel' },
-      h('div', { class: 'cadet-words' },
-        h('button', { class: 'btn sound', type: 'button', 'aria-label': 'Read it to me', onclick: () => speak(`${sayText.textContent} ${resultText.textContent}`) }, h('span', { html: icons.sound(28) })),
-        h('div', null, sayText, resultText, choices)),
-      h('div', { class: 'cadet-row' }, codeLine, h('div', { class: 'cadet-go' }, flyButton, nextButton)))));
+  const starBox = h('div', { class: 'hud-stars' });
+  const soundButton = h('button', { class: 'hud-btn', type: 'button', 'aria-label': 'Sound on or off', onclick: toggleSound });
+  const hud = h('header', { class: 'hud' },
+    h('a', { class: 'hud-btn', href: '#cadet', 'aria-label': 'Back' }, h('span', { html: icons.back(22) })),
+    h('div', { class: 'hud-title' },
+      h('span', { class: 'eyebrow' }, `Cadet ${index + 1} of ${CADET.length}`),
+      h('h1', null, mission.title)),
+    starBox, soundButton);
+  const deck = h('section', { class: 'deck cadet-deck' },
+    h('div', { class: 'cadet-words' },
+      h('button', { class: 'btn sound', type: 'button', 'aria-label': 'Read it to me', onclick: () => speak(`${sayText.textContent} ${resultText.textContent}`) }, h('span', { html: icons.sound(28) })),
+      h('div', null, sayText, resultText, choices)),
+    h('div', { class: 'cadet-row' }, codeLine, flyButton, nextButton));
+  const screen = h('main', { class: 'game cadet' }, h('div', { class: 'stage-box' }, canvas), hud, deck);
+  root.replaceChildren(screen);
 
   const arena = new Arena(canvas);
-  arena.setScene({ ...ROOM, mark: mission.mark || null, obstacles: mission.obstacles || [], star: mission.star ? { at: mission.star } : null });
+  arena.setScene({
+    ...ROOM, mark: mission.mark || null, obstacles: mission.obstacles || [], rings: mission.rings || [],
+    star: mission.star ? { at: mission.star } : null,
+  });
+  const fit = () => {
+    const tall = screen.getBoundingClientRect().height;
+    arena.setInsets({ top: hud.getBoundingClientRect().height, bottom: Math.min(deck.getBoundingClientRect().height, tall * 0.6) });
+  };
+  const watcher = new ResizeObserver(fit);
+  watcher.observe(deck);
+  watcher.observe(screen);
+  fit();
+
   renderCode();
   renderStar();
   renderNext();
+  renderSound();
+
+  function renderSound() {
+    soundButton.replaceChildren(h('span', { html: icons.sound(22) }));
+    soundButton.classList.toggle('off', !sfx.soundOn());
+  }
+
+  function toggleSound() {
+    app.save.sound = !sfx.soundOn();
+    sfx.setSound(app.save.sound);
+    app.persist();
+    renderSound();
+    sfx.tick();
+  }
 
   function renderStar() {
     starBox.replaceChildren(h('span', { class: app.save.cadet[id] ? 'star on big' : 'star big', html: icons.star(34) }));
@@ -112,6 +149,8 @@ export function openCadet(root, id, app) {
     if (!mission.controls.includes(name)) return h('span', { class: 'arg' }, `${name}=`, value);
     const change = (dir) => () => {
       if (state.busy) return;
+      sfx.wake();
+      sfx.tick();
       state[name] = Math.max(rule.min, Math.min(rule.max, state[name] + dir * rule.by));
       renderCode();
     };
@@ -123,6 +162,7 @@ export function openCadet(root, id, app) {
   }
 
   function renderCode() {
+    arena.set({ aim: { speed: state.speed, angle: state.angle } });
     codeLine.replaceChildren(h('span', { class: 'fn' }, 'throw'), '(', stepper('speed'), ', ', stepper('angle'), ')');
   }
 
@@ -134,6 +174,8 @@ export function openCadet(root, id, app) {
     renderStar();
     renderNext();
     starBox.classList.remove('pop'); void starBox.offsetWidth; starBox.classList.add('pop');
+    arena.celebrate();
+    sfx.win();
     speak(words);
   }
 
@@ -148,6 +190,7 @@ export function openCadet(root, id, app) {
     choices.replaceChildren(...options.map((n) => h('button', {
       class: 'btn choice', type: 'button',
       onclick: (e) => {
+        sfx.wake();
         if (n === answer) {
           const sum = mission.star > flight.distance
             ? `${flight.distance} + ${answer} = ${mission.star}`
@@ -155,6 +198,7 @@ export function openCadet(root, id, app) {
           choices.replaceChildren(h('span', { class: 'sum' }, sum));
           win(`Yes! ${feet(answer)}.`);
         } else {
+          sfx.oops();
           e.currentTarget.classList.add('wrong');
           e.currentTarget.disabled = true;
           resultText.textContent = 'Count the orange jumps again.';
@@ -167,26 +211,30 @@ export function openCadet(root, id, app) {
   async function fly() {
     if (state.busy) { arena.skip(); return; }
     state.busy = true;
-    flyButton.classList.add('busy');
+    sfx.wake();
     choices.replaceChildren();
     arena.set({ hops: null });
     resultText.textContent = '';
     resultText.className = 'cadet-result';
+    arena.beginRun();
+    screen.classList.add('flying');
     const flight = flyCadet(mission, state.speed, state.angle);
-    await arena.play(flight, 0.5);
+    await arena.play(flight, { rate: 0.45 });
     if (!state.alive) return;
+    screen.classList.remove('flying');
     state.busy = false;
-    flyButton.classList.remove('busy');
     if (mission.kind === 'count') { askCount(flight); return; }
     if (mission.test(flight)) {
       win(`You did it! The plane went ${feet(flight.distance)}.`);
     } else {
+      arena.shrug();
       resultText.textContent = `The plane went ${feet(flight.distance)}. ${advise(mission, flight)}`;
     }
   }
 
   return () => {
     state.alive = false;
+    watcher.disconnect();
     arena.destroy();
     try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch { /* no voice */ }
   };

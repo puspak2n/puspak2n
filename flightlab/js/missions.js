@@ -5,7 +5,11 @@
 // that earns everything; tests/missions.test.mjs flies them so a mission that
 // cannot be finished never ships.
 
+import { ringPass } from './physics.js';
+
 const some = (c, test) => c.run.flights.some(test);
+/** True when a flight in this run goes through the mission's ring. */
+const throughRing = (ring) => (c) => c.run.flights.some((f) => ringPass(f, ring) !== null);
 const near = (a, b, tol = 0.06) => Math.abs(a - b) <= tol;
 const printed = (c, value, tol) => c.run.numbers.some((n) => near(n, value, tol));
 const mean = (list) => list.reduce((s, n) => s + n, 0) / list.length;
@@ -29,20 +33,22 @@ export const WORLDS = [
         teaches: 'Run a program',
         brief: [
           'This is your flight computer. It runs Python, a real coding language.',
-          'The code below throws your paper dart. Press Fly to run it.',
+          'The code throws your paper dart. Press Fly and watch it go!',
         ],
+        rings: [{ x: 10, y: 3, r: 1 }],
         starter: 'throw(speed=10, angle=0)\n',
         goals: [{ text: 'Fly the plane.', test: (c) => c.run.flights.length >= 1 }],
         bonus: [
-          { text: 'Change speed to a new number and fly again.', test: (c) => some(c, (f) => f.launch.speed !== 10) },
-          { text: 'Fly 15 ft or more.', test: (c) => some(c, (f) => f.distance >= 15) },
+          { text: 'Fly through the ring.', test: throughRing({ x: 10, y: 3, r: 1 }) },
+          { text: 'Paint your plane. Add a new first line: plane.color = "red"', test: (c) => some(c, (f) => f.look && f.look.color !== 'white') },
         ],
         hints: [
-          'Press the orange Fly button under the code.',
-          'To change the speed, click on the 10 and type a different number. Then press Fly.',
+          'Press the orange Fly button.',
+          'To reach the ring the plane needs more speed. Click on the 10, type a bigger number, and fly again.',
+          'Paints to try: red, orange, yellow, green, blue, purple, pink, black. The name goes inside quotes.',
         ],
         debrief: 'You ran a Python program. throw( ) is a function: a command that does a job. The numbers inside the brackets tell it how to do the job.',
-        solve: [{ code: 'throw(speed=16, angle=0)\n' }],
+        solve: [{ code: 'plane.color = "red"\nthrow(speed=16, angle=0)\n' }],
       },
       {
         id: 'h2',
@@ -98,10 +104,11 @@ export const WORLDS = [
         ],
         mark: { kind: 'line', from: 12 },
         obstacles: [{ name: 'boxes', x: 8, y: 0, w: 2, h: 5.5 }],
+        rings: [{ x: 12, y: 6, r: 1 }],
         starter: 'throw(speed=15, angle=0)\n',
         goals: [{ text: 'Clear the boxes and land at 12 ft or more.', test: (c) => some(c, (f) => f.distance >= 12 && !f.events.length) }],
         bonus: [
-          { text: 'Clear the boxes and land at 20 ft or more.', test: (c) => some(c, (f) => f.distance >= 20 && !f.events.length) },
+          { text: 'Fly through the ring on the way down.', test: throughRing({ x: 12, y: 6, r: 1 }) },
           { text: 'Guess within 2 ft, on a throw you have not flown before.', guess: true, test: goodGuess(2) },
         ],
         hints: [
@@ -122,10 +129,11 @@ export const WORLDS = [
         ],
         mark: { kind: 'line', from: 26 },
         obstacles: [{ name: 'beam', x: 14, y: 5.5, w: 1, h: 2.5 }],
+        rings: [{ x: 18, y: 4.8, r: 1 }],
         starter: 'throw(speed=25, angle=0)\n',
         goals: [{ text: 'Land at 26 ft or more.', test: (c) => some(c, (f) => f.distance >= 26) }],
         bonus: [
-          { text: 'Land at 28 ft or more.', test: (c) => some(c, (f) => f.distance >= 28) },
+          { text: 'Slip under the beam and through the ring.', test: throughRing({ x: 18, y: 4.8, r: 1 }) },
           { text: 'Guess within 2 ft, on a throw you have not flown before.', guess: true, test: goodGuess(2) },
         ],
         hints: [

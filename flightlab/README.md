@@ -1,15 +1,26 @@
 # Flight Lab
 
-A learning game about paper planes. Kids design a plane and throw it by writing
-real Python, guess how far it will go, watch a physics-based flight, and use the
-numbers to improve the next throw.
+A paper-plane game that is played with real Python. The scene fills the screen:
+a kid winds up and throws, the camera zooms in and follows the plane, there are
+rings to fly through, boxes to clear and mats to land on, with sound, confetti
+and stars. The code is the controller. Change a number, press Fly, and watch
+what the plane does.
+
+It is a game first. The learning rides on it:
+
+- A protractor at the thrower's hand shows the throw angle as a tilt ("20° up")
+  and updates while the number is being typed.
+- A guess is a flag planted on the floor; after the landing a tape shows how far
+  off it was.
+- The floor is a tape measure, the wall has a height chart, and a live counter
+  rides above the plane.
 
 Two modes share the same flight physics:
 
 - **Pilot** (about age 8 and up, needs a keyboard): typed Python. 11 missions
   across two worlds, the Hallway (throws) and the Gym (plane design).
 - **Cadet** (new readers): the real line of code is on screen, but the numbers
-  are changed by tapping. 7 missions with short words and a read-aloud button.
+  are changed by tapping. 8 missions with short words and a read-aloud button.
 
 ## Run it
 
@@ -52,7 +63,9 @@ so the guess has to come from the pattern in the flight log.
 | `js/errors.js` | Turns Python errors into plain words with the line number, and keeps the real Python message underneath. |
 | `js/missions.js`, `js/judge.js` | Pilot missions and scoring. Every mission carries a reference solution. |
 | `js/cadet.js` | Cadet missions and screen. |
-| `js/arena.js`, `js/blueprint.js` | Canvas drawing: the room from the side, and the plane from above on a one-inch grid. |
+| `js/arena.js` | The game stage: scenery, the animated thrower, the follow camera, rings, the angle guide, the guess flag, particles and confetti. |
+| `js/sfx.js` | Sound effects made with the Web Audio API (no sound files). |
+| `js/blueprint.js` | The plane from above on a one-inch grid. |
 | `js/editor.js` | CodeMirror 6 set up for Python on a tablet (no autocorrect, no curly quotes). |
 | `js/pilot.js`, `js/app.js`, `js/store.js`, `js/ui.js` | Screens, navigation and saving. |
 | `vendor/` | MicroPython and CodeMirror (see `vendor/README.md`). |
@@ -62,7 +75,7 @@ so the guess has to come from the pattern in the flight log.
 One sheet of letter paper (8.5 x 11 in, 4.5 g) folded into a delta wing.
 `plane.wingspan` and `plane.length` are in inches; wing area is
 wingspan x length / 2. `throw(speed, angle)` takes feet per second and degrees
-and returns the distance in whole feet. `plane.nose_clips` and `plane.elevator`
+and returns the distance in whole feet. `plane.color = "red"` paints the plane. `plane.nose_clips` and `plane.elevator`
 exist in the model and are locked until the Backyard world is built.
 
 ## Tests
@@ -75,7 +88,8 @@ exist in the model and are locked until the Backyard world is built.
   the real Python runner and checks it earns all three stars, and that the
   starter code alone does not finish the mission.
 - `cadet.test.mjs`: every Cadet mission can be won with the controls it offers.
-- `errors.test.mjs`: 26 broken programs each get the right line and message.
+- `errors.test.mjs`: 28 broken programs each get the right line and message.
+- `aim.test.mjs`: the angle guide reads speed and angle out of the code as typed.
 
 ## Adding a mission
 

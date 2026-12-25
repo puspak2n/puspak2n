@@ -24,9 +24,17 @@ class Plane:
         object.__setattr__(self, '_settings', settings)
         for name in settings:
             object.__setattr__(self, name, settings[name]['value'])
+        object.__setattr__(self, 'color', 'white')
 
     def __setattr__(self, name, value):
         settings = self._settings
+        if name == 'color' or name == 'colour':
+            if not isinstance(value, str):
+                raise FlightLabError('colour-not-text|' + _show(value))
+            if value.lower() not in _cfg['colors']:
+                raise FlightLabError('unknown-colour|' + value)
+            object.__setattr__(self, 'color', value.lower())
+            return
         if name not in settings:
             raise FlightLabError('unknown-setting|' + name)
         rule = settings[name]
@@ -69,7 +77,7 @@ def throw(speed=10, angle=0):
     if _throws[0] >= _cfg['maxThrows']:
         raise FlightLabError('too-many-throws|' + str(_cfg['maxThrows']))
     _throws[0] += 1
-    return _fl.fly(speed, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator)
+    return _fl.fly(speed, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color)
 
 def _no_input(*args):
     raise FlightLabError('no-input')
@@ -112,7 +120,7 @@ export async function createRunner() {
 
   mp.registerJsModule('_fl', {
     config: () => JSON.stringify(cfg),
-    fly: (speed, angle, wingspan, length, noseClips, elevator) => {
+    fly: (speed, angle, wingspan, length, noseClips, elevator, color) => {
       throwCount += 1;
       const result = simulate(
         { wingspan, length, noseClips, elevator },
@@ -120,6 +128,7 @@ export async function createRunner() {
         cfg.arena,
         { wobble: cfg.wobble, seed: (cfg.seed + throwCount * 7919) >>> 0, precision: cfg.precision },
       );
+      result.look = { color: color || 'white' };
       emit({ type: 'flight', result });
       return result.distance;
     },

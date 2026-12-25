@@ -1,4 +1,5 @@
-// The Pilot mission screen: read the mission, write Python, fly, read the data.
+// The Pilot mission screen. The game scene fills the whole screen; the code
+// deck sits along the bottom and slides away while the plane is in the air.
 
 import { h, icons, starRow, debounce } from './ui.js';
 import { Arena } from './arena.js';
@@ -8,22 +9,48 @@ import { explain } from './errors.js';
 import { runConfig, judge } from './judge.js';
 import { findMission, nextMission } from './missions.js';
 import { starsOf } from './store.js';
+import * as sfx from './sfx.js';
 
 const SAID = {
-  glide: 'A smooth glide.',
+  glide: 'A smooth glide!',
   stall: 'It climbed, ran out of speed, and stalled.',
   dive: 'Too slow for its wings, so the nose dropped.',
   loop: 'It looped right over!',
   'hit:ceiling': 'Bonk! It hit the ceiling.',
-  'hit:wall': 'It flew all the way to the far wall.',
+  'hit:wall': 'All the way to the far wall!',
   'hit:backwall': 'It flipped over and went backwards.',
-  'hit:boxes': 'It hit the boxes.',
+  'hit:boxes': 'Bonk! It hit the boxes.',
   'hit:beam': 'Bonk! It hit the beam.',
 };
 const NOTE = {
   glide: 'glide', stall: 'stall', dive: 'nose dive', loop: 'loop', 'hit:ceiling': 'hit ceiling',
   'hit:wall': 'far wall', 'hit:backwall': 'backwards', 'hit:boxes': 'hit boxes', 'hit:beam': 'hit beam',
 };
+
+/**
+ * Reads the throw's speed and angle out of the code as written, so the aim
+ * guide can show them before the plane flies. Returns null when the numbers
+ * cannot be read without running the program.
+ */
+export function readAim(code) {
+  const text = code.replace(/#.*$/gm, '');
+  const calls = [...text.matchAll(/throw\s*\(([^()]*)\)/g)];
+  if (!calls.length) return null;
+  const value = (word) => {
+    if (/^-?\d+(\.\d+)?$/.test(word)) return Number(word);
+    if (!/^[A-Za-z_]\w*$/.test(word)) return null;
+    const sets = [...text.matchAll(new RegExp(`^\\s*${word}\\s*=\\s*(-?\\d+(?:\\.\\d+)?)\\s*$`, 'gm'))];
+    return sets.length ? Number(sets[sets.length - 1][1]) : null;
+  };
+  let speed = 10, angle = 0;
+  calls[calls.length - 1][1].split(',').map((a) => a.trim()).filter(Boolean).forEach((arg, i) => {
+    const named = /^(speed|angle)\s*=\s*(.+)$/.exec(arg);
+    const v = value(named ? named[2].trim() : arg);
+    if (named ? named[1] === 'speed' : i === 0) speed = v; else if (named || i === 1) angle = v;
+  });
+  if (angle === null || speed === null) return null;
+  return { speed, angle };
+}
 
 export function openMission(root, id, app) {
   const found = findMission(id);
@@ -35,9 +62,10 @@ export function openMission(root, id, app) {
   const session = { flights: [], hints: 0, running: false, alive: true, lastVerdict: null };
 
   // ---- build the screen ----------------------------------------------
-  const starsBox = h('div', { class: 'bar-stars' });
-  const canvas = h('canvas', { class: 'arena-canvas', 'aria-label': 'Side view of the room and the flight' });
-  const caption = h('p', { class: 'caption', 'aria-live': 'polite' }, 'Your plane is ready.');
+  const canvas = h('canvas', { class: 'stage', 'aria-label': 'The room, the thrower and the flight' });
+  const starsBox = h('div', { class: 'hud-stars' });
+  const soundButton = h('button', { class: 'hud-btn', type: 'button', 'aria-label': 'Sound on or off', onclick: toggleSound });
+  const banner = h('div', { class: 'banner', 'aria-live': 'polite', hidden: true });
   const blueprintCanvas = designs ? h('canvas', { 'aria-label': 'Top view of your plane on a one-inch grid' }) : null;
 
   const goalList = h('ul', { class: 'goals' });
@@ -49,8 +77,6 @@ export function openMission(root, id, app) {
     h('div', { class: 'card-head' }, h('h2', null, 'Goals'), briefButton, hintButton, nextButton),
     h('div', { class: 'goals-scroll' }, goalList, hintList));
   const goalsScroll = goalsCard.querySelector('.goals-scroll');
-  // The briefing and the debrief are shown on a sheet laid over the arena.
-  const sheet = h('div', { class: 'sheet', hidden: true });
 
   const logBody = h('tbody');
   const logCard = h('section', { class: 'card log-card' },
@@ -69,58 +95,98 @@ export function openMission(root, id, app) {
     id: 'guess', class: 'guess-input', type: 'text', inputmode: 'decimal', autocomplete: 'off',
     placeholder: '?', maxlength: '5', 'aria-label': 'My guess in feet',
   });
-  const guessBox = h('label', { class: 'guess', for: 'guess' }, h('span', null, 'My guess'), guessInput, h('span', null, 'ft'));
-  const flyButton = h('button', { class: 'btn fly', type: 'button', id: 'fly', onclick: fly }, h('span', { html: icons.plane(22) }), h('span', { class: 'fly-word' }, 'Fly'));
+  const guessBox = h('label', { class: 'guess', for: 'guess' },
+    h('span', { class: 'guess-title' }, 'My guess'),
+    h('span', { class: 'guess-row' }, guessInput, h('span', null, 'ft')),
+    h('span', { class: 'guess-tip' }, 'or tap the floor'));
+  const flyButton = h('button', { class: 'fly-round', type: 'button', id: 'fly', onclick: fly },
+    h('span', { html: icons.plane(30) }), h('span', { class: 'fly-word' }, 'Fly'));
   const computer = h('section', { class: 'computer' },
     h('div', { class: 'computer-head' },
       h('span', { class: 'computer-name' }, 'Flight computer'),
       h('span', { class: 'computer-lang' }, 'Python'),
       h('button', { class: 'btn ghost', type: 'button', onclick: startOver }, h('span', { html: icons.redo(16) }), 'Start over')),
     editorHost,
-    consoleBox,
-    h('div', { class: 'controls' }, guessBox, flyButton));
+    consoleBox);
+  const deck = h('section', { class: 'deck' },
+    computer,
+    h('div', { class: 'launch' }, flyButton, guessBox),
+    h('div', { class: 'side' }, h('div', { class: 'side-cards' }, goalsCard, logCard)));
+  const blueprintBox = blueprintCanvas ? h('div', { class: 'blueprint-box' }, h('div', { class: 'blueprint-canvas' }, blueprintCanvas)) : null;
+  const sheet = h('div', { class: 'sheet', hidden: true });
+  const sheetLayer = h('div', { class: 'sheet-layer' }, sheet);
+  const hud = h('header', { class: 'hud' },
+    h('a', { class: 'hud-btn', href: '#missions', 'aria-label': 'Back to missions' }, h('span', { html: icons.back(22) })),
+    h('div', { class: 'hud-title' },
+      h('span', { class: 'eyebrow' }, `${world.name} ${index + 1} of ${world.missions.length} · ${mission.teaches}`),
+      h('h1', null, mission.title)),
+    starsBox, soundButton);
 
-  const screen = h('main', { class: designs ? 'mission has-blueprint' : 'mission' },
-    h('header', { class: 'bar' },
-      h('a', { class: 'btn back', href: '#missions' }, h('span', { html: icons.back() }), 'Missions'),
-      h('div', { class: 'bar-title' },
-        h('span', { class: 'eyebrow' }, `${world.name} · mission ${index + 1} of ${world.missions.length} · ${mission.teaches}`),
-        h('h1', null, mission.title)),
-      starsBox),
-    h('section', { class: 'stage' },
-      h('div', { class: 'arena-box' }, canvas, sheet),
-      designs ? h('div', { class: 'blueprint-box' }, h('div', { class: 'blueprint-canvas' }, blueprintCanvas), h('p', { class: 'blueprint-note' }, 'Top view. Each square is 1 inch.')) : null),
-    caption,
-    h('section', { class: 'desk' },
-      computer,
-      h('div', { class: 'side' }, goalsCard, logCard)));
+  const screen = h('main', { class: designs ? 'game has-blueprint' : 'game' },
+    h('div', { class: 'stage-box' }, canvas), hud, blueprintBox, banner, deck, sheetLayer);
   root.replaceChildren(screen);
 
   const arena = new Arena(canvas);
   arena.setScene({
     scene: world.arena.scene, length: world.arena.length, ceiling: world.arena.ceiling,
     launchHeight: mission.launchHeight ?? world.arena.launchHeight,
-    mark: mission.mark || null, obstacles: mission.obstacles || [],
+    mark: mission.mark || null, obstacles: mission.obstacles || [], rings: mission.rings || [],
+    guessable: true,
   });
+  arena.onGuess = (ft) => { guessInput.value = String(ft); };
+  guessInput.addEventListener('input', () => {
+    const n = Number(guessInput.value.trim());
+    arena.set({ guess: guessInput.value.trim() === '' || Number.isNaN(n) ? null : n });
+  });
+
+  // Tell the stage how much room the panels cover, so the whole room fits between them.
+  const fit = () => {
+    const tall = screen.getBoundingClientRect().height;
+    const top = hud.getBoundingClientRect().height;
+    const bottom = Math.min(deck.getBoundingClientRect().height, tall * 0.62);
+    arena.setInsets({ top, bottom });
+    sheetLayer.style.top = `${top}px`;
+    sheetLayer.style.bottom = `${bottom}px`;
+  };
+  const watcher = new ResizeObserver(fit);
+  watcher.observe(deck);
+  watcher.observe(screen);
+  fit();
+
   const blueprint = blueprintCanvas ? new Blueprint(blueprintCanvas) : null;
   const saveCode = debounce((code) => { record().code = code; app.persist(); }, 500);
   const editor = createEditor(editorHost, {
     doc: (app.save.pilot[id] && app.save.pilot[id].code) || mission.starter,
-    onChange: saveCode,
+    onChange: (code) => { saveCode(code); arena.set({ aim: readAim(code) }); },
     onRun: fly,
   });
+  arena.set({ aim: readAim(editor.getCode()) });
 
   renderStars();
   renderGoals();
   renderLog();
   renderConsole([]);
   renderNext();
+  renderSound();
   if (!(app.save.pilot[id] && app.save.pilot[id].done)) showBrief();
 
   // ---- drawing the panels ---------------------------------------------
 
   function renderStars() {
-    starsBox.replaceChildren(starRow(starsOf(app.save, id), 24));
+    starsBox.replaceChildren(starRow(starsOf(app.save, id), 26));
+  }
+
+  function renderSound() {
+    soundButton.replaceChildren(h('span', { class: sfx.soundOn() ? '' : 'muted', html: icons.sound(22) }));
+    soundButton.classList.toggle('off', !sfx.soundOn());
+  }
+
+  function toggleSound() {
+    app.save.sound = !sfx.soundOn();
+    sfx.setSound(app.save.sound);
+    app.persist();
+    renderSound();
+    sfx.tick();
   }
 
   function renderGoals() {
@@ -157,7 +223,7 @@ export function openMission(root, id, app) {
 
   function renderLog() {
     if (!session.flights.length) {
-      logBody.replaceChildren(h('tr', { class: 'empty' }, h('td', { colspan: designs ? '8' : '6' }, 'No flights yet. Press Fly.')));
+      logBody.replaceChildren(h('tr', { class: 'empty' }, h('td', { colspan: designs ? '8' : '6' }, 'No flights yet.')));
       return;
     }
     const rows = session.flights.map((f, i) => h('tr', { class: i === session.flights.length - 1 ? 'newest' : null },
@@ -175,9 +241,15 @@ export function openMission(root, id, app) {
         h('strong', null, 'Oops. '), problem.text,
         problem.raw ? h('small', null, 'Python said: ', problem.raw) : null));
     }
-    if (!rows.length) rows.push(h('div', { class: 'hush' }, 'What your program prints shows up here.'));
     consoleBox.replaceChildren(...rows);
+    consoleBox.hidden = rows.length === 0;
     consoleBox.scrollTop = consoleBox.scrollHeight;
+  }
+
+  function showBanner(big, small) {
+    banner.replaceChildren(h('strong', null, big), small ? h('span', null, small) : null);
+    banner.hidden = false;
+    banner.classList.remove('pop'); void banner.offsetWidth; banner.classList.add('pop');
   }
 
   function showHint() {
@@ -199,7 +271,7 @@ export function openMission(root, id, app) {
       h('h2', null, 'Your mission'),
       mission.brief.map((p) => h('p', null, p)),
       h('div', { class: 'sheet-actions' },
-        h('button', { class: 'btn primary', type: 'button', onclick: () => { closeSheet(); editor.focus(); } }, 'Got it'))));
+        h('button', { class: 'btn primary', type: 'button', onclick: () => { closeSheet(); editor.focus(); } }, 'Let’s go'))));
     sheet.hidden = false;
   }
 
@@ -209,7 +281,7 @@ export function openMission(root, id, app) {
     const more = flags.filter(Boolean).length < 3;
     sheet.className = 'sheet done';
     sheet.replaceChildren(h('div', { class: 'sheet-body' },
-      h('h2', null, 'Mission complete! ', starRow(flags, 24)),
+      h('h2', null, 'Mission complete! ', starRow(flags, 28)),
       h('p', null, mission.debrief),
       next ? null : h('p', null, 'That is every mission built so far. More worlds are on the way.'),
       h('div', { class: 'sheet-actions' },
@@ -224,11 +296,13 @@ export function openMission(root, id, app) {
     session.flights = [];
     session.lastVerdict = null;
     arena.clearFlights();
+    arena.set({ guess: null });
+    guessInput.value = '';
+    banner.hidden = true;
     if (blueprint) blueprint.update({ wingspan: 4, length: 11 });
     renderLog();
     renderConsole([]);
     renderGoals();
-    caption.textContent = 'Fresh start. Your plane is ready.';
     editor.focus();
   }
 
@@ -237,60 +311,57 @@ export function openMission(root, id, app) {
   async function fly() {
     if (session.running) { arena.skip(); return; }
     session.running = true;
+    sfx.wake();
     closeSheet();
-    flyButton.classList.add('busy');
-    flyButton.querySelector('.fly-word').textContent = 'Flying';
+    banner.hidden = true;
     editor.markError(null);
     renderConsole([]);
 
     const code = editor.getCode();
     const typed = guessInput.value.trim();
-    const guess = typed === '' ? null : Number(typed);
+    const guess = typed === '' || Number.isNaN(Number(typed)) ? null : Number(typed);
+    arena.set({ guess });
+    arena.beginRun();
+
     const events = [];
     const outcome = await app.python.run(code, runConfig(world, mission, Math.floor(Math.random() * 1e9)), (e) => events.push(e));
     if (!session.alive) return;
 
     const run = { flights: [], stdout: [], vars: outcome.vars || {}, code };
     const earlier = session.flights.slice();
-    const count = events.filter((e) => e.type === 'flight').length;
-    const rate = count <= 1 ? 0.6 : count === 2 ? 0.9 : 1.5;
+    const total = events.filter((e) => e.type === 'flight').length;
+    const rate = total <= 1 ? 0.5 : total === 2 ? 0.7 : 1.1;
+    if (total) screen.classList.add('flying'); // the deck slides away: full-screen flight
     for (const event of events) {
-      if (event.type === 'stdout') {
-        run.stdout.push(event.text);
-        renderConsole(run.stdout);
-        continue;
-      }
+      if (event.type === 'stdout') { run.stdout.push(event.text); continue; }
       const flight = event.result;
       run.flights.push(flight);
       if (blueprint) blueprint.update(flight.design);
-      caption.textContent = `Flight ${earlier.length + run.flights.length} is in the air…`;
-      await arena.play(flight, rate);
+      await arena.play(flight, { rate, more: run.flights.length < total });
       if (!session.alive) return;
       session.flights.push(flight);
-      renderLog();
-      caption.textContent = describe(flight, earlier.length + run.flights.length);
     }
+    screen.classList.remove('flying');
+    renderLog();
 
+    const last = run.flights[run.flights.length - 1];
     if (!outcome.ok) {
       const problem = outcome.error.type === 'LoadError'
         ? { line: null, text: 'The flight computer could not start. Check the internet connection, then reload the page.', raw: outcome.error.message }
         : explain(outcome.error, code);
       renderConsole(run.stdout, problem);
       editor.markError(problem.line);
-      if (!run.flights.length) caption.textContent = 'The program stopped before the plane flew. Read the note under your code.';
+      sfx.oops();
+      arena.shrug();
+      if (last) showBanner(`${last.distance} ft`, SAID[last.outcome] || '');
     } else {
+      renderConsole(run.stdout);
       const verdict = judge(mission, run, earlier, guess);
       session.lastVerdict = verdict;
       applyVerdict(verdict, run, guess);
     }
     guessInput.value = '';
     session.running = false;
-    flyButton.classList.remove('busy');
-    flyButton.querySelector('.fly-word').textContent = 'Fly';
-  }
-
-  function describe(flight, number) {
-    return `Flight ${number}: ${flight.distance} ft in ${flight.time.toFixed(1)} seconds. ${SAID[flight.outcome] || ''}`;
   }
 
   function applyVerdict(verdict, run, guess) {
@@ -303,24 +374,37 @@ export function openMission(root, id, app) {
     const after = starsOf(app.save, id).filter(Boolean).length;
 
     const last = run.flights[run.flights.length - 1];
-    if (last && guess !== null && !Number.isNaN(guess)) {
-      const off = Math.abs(guess - last.distance);
-      let note = off === 0 ? ` You guessed ${guess} ft. Exactly right!` : ` You guessed ${guess} ft. Off by ${Math.round(off * 10) / 10}.`;
-      if (guessBonus >= 0 && !verdict.guessFresh) note += ' You have flown this exact throw before, so this guess does not count for the star. Try new numbers.';
-      caption.textContent += note;
-    } else if (!run.flights.length) {
-      caption.textContent = 'The program ran, but it did not throw the plane. Use throw( ) to fly.';
+    if (last) {
+      let note = SAID[last.outcome] || '';
+      if (guess !== null) {
+        const off = Math.round(Math.abs(guess - last.distance) * 10) / 10;
+        note += off === 0 ? ` You guessed it exactly!` : ` You guessed ${guess}. Off by ${off}.`;
+        if (guessBonus >= 0 && !verdict.guessFresh) note += ' You have flown this exact throw before, so the guess does not count. Try new numbers.';
+      }
+      showBanner(`${last.distance} ft`, note);
+    } else {
+      showBanner('No throw', 'The program ran, but it did not throw the plane. Use throw( ) to fly.');
     }
 
     renderGoals();
     renderStars();
     renderNext();
-    if (after > before) starsBox.classList.remove('pop'), void starsBox.offsetWidth, starsBox.classList.add('pop');
-    if (!wasDone && rec.done) showDebrief();
+    if (after > before) { starsBox.classList.remove('pop'); void starsBox.offsetWidth; starsBox.classList.add('pop'); }
+    if (!wasDone && rec.done) {
+      arena.celebrate();
+      sfx.win();
+      showDebrief();
+    } else if (after > before) {
+      arena.celebrate();
+      sfx.star();
+    } else if (!rec.done && last) {
+      arena.shrug();
+    }
   }
 
   return () => {
     session.alive = false;
+    watcher.disconnect();
     arena.destroy();
     if (blueprint) blueprint.destroy();
     editor.destroy();

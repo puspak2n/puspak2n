@@ -254,3 +254,24 @@ export function simulate(design, launch, arena = {}, opts = {}) {
     area: wingAreaIn2(plane.design),
   };
 }
+
+/**
+ * Does this flight pass through a ring? A ring stands upright at distance
+ * ring.x, centred at height ring.y, with radius ring.r (all in feet).
+ * Returns the moment it passes (seconds), or null if it misses.
+ */
+export function ringPass(flight, ring) {
+  const hit = flight.events.find((e) => e.type === 'hit');
+  const path = flight.path;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i];
+    if (hit && b.t > hit.t) return null;
+    if (a.x <= ring.x && b.x >= ring.x && b.x > a.x) {
+      const k = (ring.x - a.x) / (b.x - a.x);
+      const y = a.y + (b.y - a.y) * k;
+      return Math.abs(y - ring.y) <= ring.r ? a.t + (b.t - a.t) * k : null;
+    }
+  }
+  return null;
+}
+

@@ -24,6 +24,8 @@ const SETTINGS = {
   },
 };
 
+export const COLORS = ['white', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black'];
+
 export function runConfig(world, mission, seed = 1) {
   const settings = {};
   for (const [name, rule] of Object.entries(SETTINGS)) {
@@ -35,6 +37,7 @@ export function runConfig(world, mission, seed = 1) {
   }
   return {
     settings,
+    colors: COLORS,
     throw: {
       speed: {
         min: LIMITS.speed[0], max: LIMITS.speed[1],

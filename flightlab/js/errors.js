@@ -3,22 +3,23 @@
 // proper names too.
 
 const WORDS = ['throw', 'plane', 'print', 'speed', 'angle', 'range', 'round', 'for', 'if', 'else', 'while', 'def', 'return', 'True', 'False', 'in'];
-const SETTINGS = ['wingspan', 'length', 'nose_clips', 'elevator'];
+const SETTINGS = ['wingspan', 'length', 'color', 'nose_clips', 'elevator'];
+const COLORS = ['white', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black'];
 const OPS = { __add__: '+', __sub__: '-', __mul__: '*', __truediv__: '/', __floordiv__: '//', __mod__: '%', __lt__: '<', __gt__: '>', __le__: '<=', __ge__: '>=' };
 const KINDS = { str: 'text', int: 'a number', float: 'a number', NoneType: 'nothing', list: 'a list', bool: 'True or False', function: 'a function' };
 
+/** Edit distance where swapping two neighbouring letters ("rde" for "red") counts as one slip. */
 function distance(a, b) {
-  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...new Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
   for (let i = 1; i <= a.length; i++) {
-    let prev = row[0];
-    row[0] = i;
     for (let j = 1; j <= b.length; j++) {
-      const keep = row[j];
-      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
-      prev = keep;
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
     }
   }
-  return row[b.length];
+  return d[a.length][b.length];
 }
 
 /** The closest known word, if it is close enough to be a likely typo. */
@@ -125,8 +126,14 @@ function explainLab(code, parts) {
   switch (code) {
     case 'unknown-setting': {
       const guess = closest(parts[0], SETTINGS);
-      return `The plane has no setting called ${parts[0]}.` + (guess ? ` Did you mean ${guess}?` : ' Its settings are wingspan and length.');
+      return `The plane has no setting called ${parts[0]}.` + (guess ? ` Did you mean ${guess}?` : ' Its settings are color, wingspan and length.');
     }
+    case 'unknown-colour': {
+      const guess = closest(parts[0], COLORS);
+      return `Flight Lab has no paint called ${parts[0]}.` + (guess ? ` Did you mean ${guess}?` : ' Try red, orange, yellow, green, blue, purple, pink, white or black.');
+    }
+    case 'colour-not-text':
+      return `A colour is text, so it needs quotes: plane.color = "red". You gave it ${parts[0]}.`;
     case 'locked-setting':
       return `plane.${parts[0]} is still locked. You will unlock it in a later world.`;
     case 'not-a-number':

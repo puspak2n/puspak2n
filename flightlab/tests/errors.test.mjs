@@ -28,6 +28,8 @@ const cases = [
   ['plane.wingspan = 20', 1, /too big.*8\.5 inches wide/],
   ['plane.length = 3', 1, /too small/],
   ['plane.nose_clips = 2', 1, /still locked/],
+  ['plane.color = "rde"', 1, /no paint called rde.*Did you mean red/],
+  ['plane.color = 5', 1, /needs quotes/],
   ['plane.wingspan = "wide"', 1, /needs a number.*the text "wide"/],
   ['a = throw(speed=10, angle=0)\nthrow(speed=50, angle=0)', 2, /speed = 50 is too big.*30 feet per second/],
   ['throw(10, 0, 5)', 1, /takes 2 values, but you gave it 3/],
