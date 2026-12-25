@@ -25,7 +25,7 @@ const SETTINGS = {
 };
 
 export const COLORS = ['white', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black'];
-export const STYLES = ['dart', 'jet', 'glider', 'shuttle'];
+export const STYLES = ['dart', 'jet', 'glider', 'shuttle', 'hybrid'];
 export const PAPERS = ['plain', 'lined', 'grid'];
 export const PLAIN_LOOK = { color: 'white', style: 'dart', paper: 'plain' };
 

@@ -39,6 +39,7 @@ export const STYLE_FLIGHT = {
   jet: { area: 0.85, span: 1.15, drag: 0.04, back: 0.54 },      // sleek and fast: needs a hard throw
   glider: { area: 1.3, span: 1.7, drag: 0.052, back: 0.5 },     // lots of wing: floats on a soft throw
   shuttle: { area: 1.1, span: 0.75, drag: 0.062, back: 0.56 },  // stubby and steady: sinks fast
+  hybrid: { area: 1.12, span: 1.4, drag: 0.044, back: 0.52 },   // a dart's nose on a glider's wing: good at most speeds, best at none
 };
 
 /** Wing area of the folded delta wing, in square inches. */

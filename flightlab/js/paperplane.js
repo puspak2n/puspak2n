@@ -6,7 +6,7 @@
 // plane's pitch. Here, u runs along the plane (nose at +0.5, tail at -0.5),
 // v runs out along the wings (+1 is the tip nearest the viewer) and w is up.
 
-export const STYLES = ['dart', 'jet', 'glider', 'shuttle'];
+export const STYLES = ['dart', 'jet', 'glider', 'shuttle', 'hybrid'];
 export const PAPERS = ['plain', 'lined', 'grid'];
 
 export const PAINT = {
@@ -59,6 +59,21 @@ export const SHAPES = {
     keel: [[0.5, 0], [-0.5, 0], [-0.44, -0.11], [0.2, -0.08]],
     creases: [[[0.4, 0.42], [-0.5, 0.42]]],
     layer: [[0.5, 0], [0.4, 0.42], [0.22, 0.42], [0.22, 0]],
+  },
+  hybrid: {
+    half: 0.34,
+    wings: [
+      [[0.5, 0], [0.16, 0.2], [0.16, 0]],                                     // a dart's long pointed nose
+      [[0.2, 0], [0.2, 0.2], [-0.1, 1], [-0.5, 1], [-0.5, 0]],                // a glider's broad wing behind it
+    ],
+    tails: [],
+    fins: [
+      { at: 1, shape: [[-0.12, 0], [-0.5, 0], [-0.5, 0.09], [-0.2, 0.09]] },
+      { at: -1, shape: [[-0.12, 0], [-0.5, 0], [-0.5, 0.09], [-0.2, 0.09]] },
+    ],
+    keel: [[0.5, 0], [-0.5, 0], [-0.44, -0.12], [0.2, -0.08]],
+    creases: [[[0.2, 0.2], [-0.5, 0.3]]],
+    layer: null,
   },
   shuttle: {
     half: 0.34,

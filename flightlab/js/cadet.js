@@ -85,7 +85,7 @@ const LOOKS = [
   { style: 'dart', paper: 'plain', color: 'white' }, { style: 'jet', paper: 'lined', color: 'white' },
   { style: 'jet', paper: 'plain', color: 'red' }, { style: 'glider', paper: 'grid', color: 'white' },
   { style: 'shuttle', paper: 'plain', color: 'blue' }, { style: 'jet', paper: 'plain', color: 'black' },
-  { style: 'glider', paper: 'plain', color: 'yellow' }, { style: 'dart', paper: 'lined', color: 'green' },
+  { style: 'glider', paper: 'plain', color: 'yellow' }, { style: 'hybrid', paper: 'plain', color: 'orange' }, { style: 'dart', paper: 'lined', color: 'green' },
 ];
 
 export function flyCadet(mission, speed, angle) {

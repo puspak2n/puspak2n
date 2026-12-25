@@ -253,7 +253,7 @@ export function openMission(root, id, app) {
     const gym = openPlaces.includes('gym'), yard = openPlaces.includes('backyard');
     const rows = [
       ['place("hallway")', `places: ${['hallway', gym ? 'gym' : null, yard ? 'backyard' : null, yard ? 'football' : null].filter(Boolean).join(', ')}`, true],
-      ['plane.style = "jet"', 'dart, jet, glider, shuttle', true],
+      ['plane.style = "jet"', 'dart, jet, glider, shuttle, hybrid', true],
       ['plane.paper = "lined"', 'plain, lined, grid', true],
       ['plane.color = "red"', 'white, red, orange, yellow, green, blue, purple, pink, black', true],
       ['throw(speed=20, angle=5)', 'speed 1 to 30, angle -45 to 80', true],

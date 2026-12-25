@@ -129,7 +129,7 @@ function explainLab(code, parts) {
       return `The plane has no setting called ${parts[0]}.` + (guess ? ` Did you mean ${guess}?` : ' Its settings are style, paper, color, wingspan and length.');
     }
     case 'unknown-look': {
-      const lists = { color: COLORS, style: ['dart', 'jet', 'glider', 'shuttle'], paper: ['plain', 'lined', 'grid'] };
+      const lists = { color: COLORS, style: ['dart', 'jet', 'glider', 'shuttle', 'hybrid'], paper: ['plain', 'lined', 'grid'] };
       const guess = closest(parts[1], lists[parts[0]]);
       return `Flight Lab has no ${parts[0]} called ${parts[1]}.` + (guess ? ` Did you mean ${guess}?` : ` Try ${lists[parts[0]].join(', ')}.`);
     }
