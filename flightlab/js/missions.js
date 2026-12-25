@@ -749,7 +749,7 @@ export const PLACES = {
   gym: { scene: 'gym', length: 70, ceiling: 22, needs: 'gym' },
   backyard: { scene: 'yard', length: 600, ceiling: 1000, needs: 'backyard' },
   // A real football field: 100 yards between the goal lines, plus two 10-yard end zones.
-  football: { scene: 'field', length: 1500, ceiling: 1000, needs: 'backyard' },
+  football: { scene: 'field', length: 1500, ceiling: 1000, needs: 'stadium' },
 };
 export const PLAYGROUND = {
   key: 'playground',

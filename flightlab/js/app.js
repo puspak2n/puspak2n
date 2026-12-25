@@ -12,6 +12,7 @@ import { simulate } from './physics.js';
 import * as sfx from './sfx.js';
 import { PLANES } from './planes.js';
 import { cardNode, owned, ownedCount } from './cards.js';
+import { playRules } from './playrules.js';
 
 const root = document.getElementById('app');
 const built = WORLDS.filter((w) => !w.soon);
@@ -215,7 +216,7 @@ function playgroundTile() {
     h('span', { class: 'tile-no', html: icons.plane(20) }),
     h('span', { class: 'tile-text' },
       h('strong', null, 'Playground: free flight'),
-      h('span', null, open ? 'Any plane, any place, your own experiments. Each world you finish opens more.' : 'Finish the Hallway to open it.')),
+      h('span', null, open ? `Your own experiments. Worlds and stars open more parts: ${playRules(app.save).places.open.length} of 4 places, ${playRules(app.save).style.open.length} of 5 plane types.` : 'Finish the Hallway to open it.')),
     h('span', { class: 'chips' }, chips),
   ];
   return h('section', { class: 'world' }, open

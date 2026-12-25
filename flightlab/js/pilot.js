@@ -12,6 +12,7 @@ import { starsOf } from './store.js';
 import * as sfx from './sfx.js';
 import { planeById } from './planes.js';
 import { coach, missionScore } from './coach.js';
+import { playRules } from './playrules.js';
 import { cardNode } from './cards.js';
 
 const SAID = {
@@ -64,7 +65,8 @@ export function openMission(root, id, app) {
   let world = found.world;
   const sandbox = !!mission.sandbox;
   // The Playground opens up as worlds are finished.
-  const openPlaces = Object.keys(PLACES).filter((key) => app.worldDone(PLACES[key].needs));
+  const rules = playRules(app.save);
+  const openPlaces = rules.places.open;
   let setup = null;
   const sandboxWorld = (code) => {
     setup = readSetup(code);
@@ -75,7 +77,7 @@ export function openMission(root, id, app) {
     return {
       ...found.world,
       arena: { scene: spot.scene, length: spot.length, ceiling: spot.ceiling, launchHeight: setup.height },
-      unlocked: [...(openPlaces.includes('gym') ? ['wingspan', 'length'] : []), ...(openPlaces.includes('backyard') ? ['nose_clips', 'elevator'] : []), ...(app.worldDone('airfield') ? ['motor', 'battery'] : [])],
+      unlocked: [...(rules.design ? ['wingspan', 'length'] : []), ...(rules.trim ? ['nose_clips', 'elevator'] : []), ...(rules.motor.max ? ['motor', 'battery'] : [])],
     };
   };
   const savedCode = (app.save.pilot[id] && app.save.pilot[id].code) || mission.starter;
@@ -250,25 +252,30 @@ export function openMission(root, id, app) {
   function renderSheet() {
     goalsCard.querySelector('h2').textContent = 'What you can change';
     hintButton.hidden = true;
-    const gym = openPlaces.includes('gym'), yard = openPlaces.includes('backyard');
+    const list = (group, all) => all.filter((x) => group.open.includes(x)).join(', ');
+    const firstLock = (group) => Object.entries(group.locks)[0];
+    const row = (code, note, lock) => [code, note, lock];
     const rows = [
-      ['place("hallway")', `places: ${['hallway', gym ? 'gym' : null, yard ? 'backyard' : null, yard ? 'football' : null].filter(Boolean).join(', ')}`, true],
-      ['plane.style = "jet"', 'dart, jet, glider, shuttle, hybrid', true],
-      ['plane.paper = "lined"', 'plain, lined, grid', true],
-      ['plane.color = "red"', 'white, red, orange, yellow, green, blue, purple, pink, black', true],
-      ['throw(speed=20, angle=5)', 'speed 1 to 30, angle -45 to 80', true],
-      ['plane.wingspan = 6', '2 to 8.5 inches', gym, 'Gym'],
-      ['plane.length = 9', '6 to 11 inches', gym, 'Gym'],
-      ['height(10)', 'throw from 4 to 12 feet up', gym, 'Gym'],
-      ['plane.nose_clips = 1', '0 to 5 clips', yard, 'Backyard'],
-      ['plane.elevator = 3', '-10 to 20 degrees', yard, 'Backyard'],
-      ['wind(5)', '0 to 7 against you, -7 behind you (outdoors only)', yard, 'Backyard'],
-      ['plane.motor = 2', 'power 0 to 5', app.worldDone('airfield'), 'Airfield'],
-      ['plane.battery = 3', '1 to 6 cells; runs for battery × 4 ÷ motor seconds', app.worldDone('airfield'), 'Airfield'],
-      ['launch(pull=8, angle=10)', 'rubber-band launcher: pull 1 to 12 inches, 5 ft/s for each inch', yard, 'Backyard'],
+      row('place("hallway")', `open: ${list(rules.places, ['hallway', 'gym', 'backyard', 'football'])}`),
+      row('plane.style = "dart"', `open: ${list(rules.style, ['dart', 'glider', 'jet', 'shuttle', 'hybrid'])}`),
+      row('plane.paper = "plain"', `open: ${list(rules.paper, ['plain', 'lined', 'grid'])}`),
+      rules.colors.open ? row('plane.color = "red"', 'white, red, orange, yellow, green, blue, purple, pink, black') : row('plane.color = "red"', null, `Colors: ${rules.colors.need}`),
+      row('throw(speed=20, angle=5)', 'speed 1 to 30, angle -45 to 80'),
+      rules.design ? row('plane.wingspan = 6', '2 to 8.5 inches; plane.length is 6 to 11; height(10) is 4 to 12 feet') : row('plane.wingspan = 6', null, 'Wingspan, length and height: finish the Gym.'),
+      rules.trim ? row('plane.nose_clips = 1', '0 to 5 clips; plane.elevator is -10 to 20; wind(5) is 0 to 7 outdoors') : row('plane.nose_clips = 1', null, 'Nose clips, elevator and wind: finish the Backyard.'),
+      rules.pull.max ? row(`launch(pull=${rules.pull.max}, angle=10)`, `launcher: pull 1 to ${rules.pull.max} inches`) : row('launch(pull=8, angle=10)', null, `Launcher: ${rules.pull.next.need}`),
+      rules.motor.max ? row('plane.motor = 2', `power 0 to ${rules.motor.max}; plane.battery is 1 to ${rules.battery.max} cells`) : row('plane.motor = 2', null, `Motor and battery: ${rules.motor.next.need}`),
     ];
-    goalList.replaceChildren(...rows.map(([code, note, open, need]) => h('li', { class: open ? 'sheet-row' : 'sheet-row locked' },
-      h('code', null, code), h('span', null, open ? note : `opens when you finish the ${need}`))));
+    // What to earn next, so free flight always points back at the missions.
+    const wants = [
+      ...['places', 'style', 'paper'].map((k) => firstLock(rules[k])).filter(Boolean).map(([name, need]) => `${name}: ${need}`),
+      rules.pull.max && rules.pull.next ? `launcher pull ${rules.pull.next.max}: ${rules.pull.next.need}` : null,
+      rules.motor.max && rules.motor.next ? `motor power ${rules.motor.next.max} and ${rules.battery.next.max} cells: ${rules.motor.next.need}` : null,
+    ].filter(Boolean).slice(0, 3);
+    goalList.replaceChildren(
+      h('li', { class: 'sheet-stars' }, h('span', { class: 'star on', html: icons.star(16) }), `You have ${rules.stars} stars. Stars from missions open more parts here.`),
+      ...rows.map(([code, note, lock]) => h('li', { class: lock ? 'sheet-row locked' : 'sheet-row' }, h('code', null, code), h('span', null, lock || note))),
+      wants.length ? h('li', { class: 'sheet-next' }, h('strong', null, 'Next to earn: '), wants.join(' · ')) : null);
   }
 
   function renderNext() {
@@ -407,7 +414,18 @@ export function openMission(root, id, app) {
     const config = runConfig(world, { ...mission, wind: windNow() }, Math.floor(Math.random() * 1e9), app.save.look);
     if (sandbox) {
       config.sandbox = { all: Object.keys(PLACES), open: openPlaces, place: setup.place };
-      config.launcher = openPlaces.includes('backyard');
+      // Star prices: locked looks, and how far the launcher, motor and battery go for now.
+      config.lookLocks = { style: rules.style.locks, paper: rules.paper.locks, color: rules.colors.open ? {} : Object.fromEntries(config.looks.color.filter((c) => c !== 'white').map((c) => [c, rules.colors.need])) };
+      config.launcher = rules.pull.max > 0;
+      config.pullMax = rules.pull.max;
+      config.pullNeed = rules.pull.next ? rules.pull.next.need : '';
+      for (const part of ['motor', 'battery']) {
+        if (rules[part].max && rules[part].next) { config.settings[part].max = rules[part].max; config.settings[part].tooHigh = rules[part].next.need; }
+      }
+      // A look earned in a mission but not yet bought here falls back to the plain one.
+      for (const [name, table] of [['style', rules.style.locks], ['paper', rules.paper.locks], ['color', config.lookLocks.color]]) {
+        if (table[config.look[name]]) config.look[name] = name === 'style' ? 'dart' : name === 'paper' ? 'plain' : 'white';
+      }
     }
     const outcome = await app.python.run(code, config, (e) => events.push(e));
     if (!session.alive) return;

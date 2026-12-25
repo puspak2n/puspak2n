@@ -36,6 +36,9 @@ class Plane:
                 raise FlightLabError('look-not-text|' + name + '|' + _show(value))
             if value.lower() not in _cfg['looks'][name]:
                 raise FlightLabError('unknown-look|' + name + '|' + value)
+            locks = _cfg.get('lookLocks', {}).get(name, {})
+            if value.lower() in locks:
+                raise FlightLabError('needs-stars|' + value.lower() + '|' + locks[value.lower()])
             object.__setattr__(self, name, value.lower())
             return
         if name not in settings:
@@ -128,6 +131,8 @@ def launch(pull=6, angle=0):
         raise FlightLabError('not-a-number|pull|' + _show(pull))
     if pull > 12:
         raise FlightLabError('too-high|pull|' + str(pull) + '|The rubber band stretches 12 inches at most.')
+    if pull > _cfg.get('pullMax', 12):
+        raise FlightLabError('too-high|pull|' + str(pull) + '|' + _cfg.get('pullNeed', ''))
     if pull < 1:
         raise FlightLabError('too-low|pull|' + str(pull) + '|Pull the band back at least 1 inch.')
     _check_throw('angle', angle)
