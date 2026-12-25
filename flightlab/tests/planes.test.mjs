@@ -39,3 +39,7 @@ test('the worked-out facts match the records they come from', () => {
   // Toda's 2009 flight beat Blackburn's 1998 record by 0.3 seconds.
   assert.equal(Math.round((FACTS.toda2009 - FACTS.blackburn1998) * 10) / 10, 0.3);
 });
+
+test('wind never exceeds what a paper plane can fly in (7, a limit set by one of the pilots)', () => {
+  for (const m of WORLDS.flatMap((w) => w.missions || [])) assert.ok(Math.abs(m.wind || 0) <= 7, `${m.id} wind ${m.wind}`);
+});
