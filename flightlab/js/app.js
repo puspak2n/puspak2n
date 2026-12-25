@@ -82,6 +82,8 @@ function showHome() {
   });
 
   root.replaceChildren(h('main', { class: 'home' },
+    // Shown only when the page runs as a Claude artifact: its share and comment controls.
+    h('claude-header', { class: 'platform-row' }),
     h('header', { class: 'home-head' },
       h('div', { class: 'brand' }, h('span', { class: 'brand-mark', html: icons.plane(44) }), h('h1', null, 'Flight Lab')),
       h('p', { class: 'tagline' }, 'Build paper planes with real Python. Guess, fly, measure, rebuild.')),
