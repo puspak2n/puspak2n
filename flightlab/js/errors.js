@@ -135,6 +135,14 @@ function explainLab(code, parts) {
     }
     case 'look-not-text':
       return `plane.${parts[0]} is a word, so it needs quotes, like plane.${parts[0]} = "${parts[0] === 'style' ? 'jet' : parts[0] === 'paper' ? 'lined' : 'red'}". You gave it ${parts[1]}.`;
+    case 'playground-only':
+      return `${parts[0]}( ) only works in the Playground.`;
+    case 'unknown-place':
+      return `There is no place called ${parts[0]}. The places are hallway, gym and backyard.`;
+    case 'locked-place':
+      return `The ${parts[0]} part of the Playground is still locked. Finish the ${parts[0][0].toUpperCase() + parts[0].slice(1)} world to open it.`;
+    case 'wind-indoors':
+      return 'There is no wind indoors. Use place("backyard") first, then wind( ).';
     case 'locked-setting':
       return `plane.${parts[0]} is still locked. You will unlock it in a later world.`;
     case 'not-a-number':

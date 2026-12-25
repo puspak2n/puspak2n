@@ -22,7 +22,14 @@ const app = {
   engine: null,
   get python() { return this.engine || (this.engine = new Python()); },
   persist() { persist(this.save); },
+  /** True when every mission in that world has been won. */
+  worldDone(key) {
+    if (this.save.unlockAll) return true;
+    const world = WORLDS.find((w) => w.key === key);
+    return !!world && !world.soon && world.missions.every((m) => (this.save.pilot[m.id] || {}).done);
+  },
   pilotOpen(id) {
+    if (id === 'play') return this.worldDone('hallway');
     if (this.save.unlockAll) return true;
     const i = pilotMissions.findIndex((m) => m.id === id);
     return i === 0 || (i > 0 && !!(this.save.pilot[pilotMissions[i - 1].id] || {}).done);
@@ -51,6 +58,7 @@ function route() {
     return;
   }
   if (name === 'missions') leave = showMissions();
+  else if (name === 'playground') leave = openMission(root, 'play', app);
   else if (name === 'hangar') leave = showHangar();
   else if (name.startsWith('mission-')) leave = openMission(root, name.slice(8), app);
   else if (name === 'cadet') leave = showCadetList();
@@ -194,8 +202,25 @@ function showMissions() {
       h('div', { class: 'bar-title' }, h('span', { class: 'eyebrow' }, 'Pilot'), h('h1', null, 'Missions')),
       h('a', { class: 'btn quiet', href: '#hangar' }, `Hangar ${ownedCount(app.save)}/${PLANES.length}`),
       h('div', { class: 'bar-stars tally' }, h('span', { class: 'star on', html: icons.star(22) }), `${pilotStars()} of ${pilotMissions.length * 3}`)),
-    h('div', { class: 'worlds' }, sections)));
+    h('div', { class: 'worlds' }, playgroundTile(), sections)));
   return () => {};
+}
+
+function playgroundTile() {
+  const open = app.pilotOpen('play');
+  const parts = [['hallway', 'Hallway'], ['gym', 'Gym'], ['backyard', 'Backyard']];
+  const chips = parts.map(([key, name]) => h('span', { class: app.worldDone(key) ? 'chip on' : 'chip' },
+    app.worldDone(key) ? name : h('span', { html: icons.lock(13) }), app.worldDone(key) ? null : ` ${name}`));
+  const inner = [
+    h('span', { class: 'tile-no', html: icons.plane(20) }),
+    h('span', { class: 'tile-text' },
+      h('strong', null, 'Playground: free flight'),
+      h('span', null, open ? 'Any plane, any place, your own experiments. Each world you finish opens more.' : 'Finish the Hallway to open it.')),
+    h('span', { class: 'chips' }, chips),
+  ];
+  return h('section', { class: 'world' }, open
+    ? h('a', { class: 'tile playground', href: '#playground' }, inner)
+    : h('span', { class: 'tile playground locked' }, inner));
 }
 
 // ---- the hangar: collected plane files ---------------------------------------

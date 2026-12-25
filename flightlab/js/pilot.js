@@ -7,7 +7,7 @@ import { Blueprint } from './blueprint.js';
 import { createEditor } from './editor.js';
 import { explain } from './errors.js';
 import { runConfig, judge } from './judge.js';
-import { findMission, nextMission } from './missions.js';
+import { findMission, nextMission, PLACES, readSetup } from './missions.js';
 import { starsOf } from './store.js';
 import * as sfx from './sfx.js';
 import { planeById } from './planes.js';
@@ -57,7 +57,27 @@ export function readAim(code) {
 export function openMission(root, id, app) {
   const found = findMission(id);
   if (!found || !app.pilotOpen(id)) { location.hash = '#missions'; return () => {}; }
-  const { world, mission, index } = found;
+  const { mission, index } = found;
+  let world = found.world;
+  const sandbox = !!mission.sandbox;
+  // The Playground opens up as worlds are finished.
+  const openPlaces = Object.keys(PLACES).filter((key) => app.worldDone(PLACES[key].needs));
+  let setup = null;
+  const sandboxWorld = (code) => {
+    setup = readSetup(code);
+    if (!openPlaces.includes(setup.place)) setup.place = 'hallway';
+    if (setup.place !== 'backyard' || !(Math.abs(setup.wind) <= 7)) setup.wind = 0;
+    if (!openPlaces.includes('gym') || !(setup.height >= 4 && setup.height <= 12)) setup.height = 4;
+    const spot = PLACES[setup.place];
+    return {
+      ...found.world,
+      arena: { scene: spot.scene, length: spot.length, ceiling: spot.ceiling, launchHeight: setup.height },
+      unlocked: [...(openPlaces.includes('gym') ? ['wingspan', 'length'] : []), ...(openPlaces.includes('backyard') ? ['nose_clips', 'elevator'] : [])],
+    };
+  };
+  const savedCode = (app.save.pilot[id] && app.save.pilot[id].code) || mission.starter;
+  if (sandbox) world = sandboxWorld(savedCode);
+  const windNow = () => (sandbox ? -setup.wind : (mission.wind || 0)); // wind(5) means 5 against you
   const designs = world.unlocked.includes('wingspan');
   const guessBonus = mission.bonus.findIndex((b) => b.guess);
   const record = () => (app.save.pilot[id] = app.save.pilot[id] || {});
@@ -125,17 +145,30 @@ export function openMission(root, id, app) {
       h('h1', null, mission.title)),
     starsBox, soundButton);
 
-  const screen = h('main', { class: designs ? 'game has-blueprint' : 'game' },
+  const screen = h('main', { class: `game${designs ? ' has-blueprint' : ''}${sandbox ? ' sandbox' : ''}` },
     h('div', { class: 'stage-box' }, canvas), hud, blueprintBox, banner, deck, sheetLayer);
   root.replaceChildren(screen);
 
   const arena = createStage(canvas);
-  arena.setScene({
+  const sceneNow = () => ({
     scene: world.arena.scene, length: world.arena.length, ceiling: world.arena.ceiling,
     launchHeight: mission.launchHeight ?? world.arena.launchHeight,
     mark: mission.mark || null, obstacles: mission.obstacles || [], rings: mission.rings || [],
-    guessable: true, look: app.save.look, wind: mission.wind || 0,
+    guessable: true, look: app.save.look, wind: windNow(),
   });
+  arena.setScene(sceneNow());
+  let sceneKey = sandbox ? JSON.stringify(setup) : '';
+  /** In the Playground the place, wind and height come from the code, so rebuild when they change. */
+  const refreshPlace = (code) => {
+    if (!sandbox || session.running) return;
+    world = sandboxWorld(code);
+    const key = JSON.stringify(setup);
+    if (key === sceneKey) return;
+    sceneKey = key;
+    arena.setScene(sceneNow());
+    arena.set({ aim: readAim(code) });
+    renderLog();
+  };
   arena.onGuess = (ft) => { guessInput.value = String(ft); };
   guessInput.addEventListener('input', () => {
     const n = Number(guessInput.value.trim());
@@ -160,7 +193,7 @@ export function openMission(root, id, app) {
   const saveCode = debounce((code) => { record().code = code; app.persist(); }, 500);
   const editor = createEditor(editorHost, {
     doc: (app.save.pilot[id] && app.save.pilot[id].code) || mission.starter,
-    onChange: (code) => { saveCode(code); arena.set({ aim: readAim(code) }); },
+    onChange: (code) => { saveCode(code); refreshPlace(code); arena.set({ aim: readAim(code) }); },
     onRun: fly,
   });
   arena.set({ aim: readAim(editor.getCode()) });
@@ -171,7 +204,8 @@ export function openMission(root, id, app) {
   renderConsole([]);
   renderNext();
   renderSound();
-  if (!(app.save.pilot[id] && app.save.pilot[id].done)) { if (plane) showPlane(); else showBrief(); }
+  if (sandbox) { if (!(app.save.pilot[id] && app.save.pilot[id].code)) showBrief(); }
+  else if (!(app.save.pilot[id] && app.save.pilot[id].done)) { if (plane) showPlane(); else showBrief(); }
 
   // ---- drawing the panels ---------------------------------------------
 
@@ -193,6 +227,7 @@ export function openMission(root, id, app) {
   }
 
   function renderGoals() {
+    if (sandbox) { renderSheet(); return; }
     const rec = app.save.pilot[id] || {};
     const verdict = session.lastVerdict;
     const rows = [];
@@ -208,7 +243,30 @@ export function openMission(root, id, app) {
     guessBox.classList.toggle('wanted', guessBonus >= 0 && !(rec.bonus && rec.bonus[guessBonus]));
   }
 
+  /** The Playground's list of everything that can be changed, and what is still locked. */
+  function renderSheet() {
+    goalsCard.querySelector('h2').textContent = 'What you can change';
+    hintButton.hidden = true;
+    const gym = openPlaces.includes('gym'), yard = openPlaces.includes('backyard');
+    const rows = [
+      ['place("hallway")', `places: ${['hallway', gym ? 'gym' : null, yard ? 'backyard' : null].filter(Boolean).join(', ')}`, true],
+      ['plane.style = "jet"', 'dart, jet, glider, shuttle', true],
+      ['plane.paper = "lined"', 'plain, lined, grid', true],
+      ['plane.color = "red"', 'white, red, orange, yellow, green, blue, purple, pink, black', true],
+      ['throw(speed=20, angle=5)', 'speed 1 to 30, angle -45 to 80', true],
+      ['plane.wingspan = 6', '2 to 8.5 inches', gym, 'Gym'],
+      ['plane.length = 9', '6 to 11 inches', gym, 'Gym'],
+      ['height(10)', 'throw from 4 to 12 feet up', gym, 'Gym'],
+      ['plane.nose_clips = 1', '0 to 5 clips', yard, 'Backyard'],
+      ['plane.elevator = 3', '-10 to 20 degrees', yard, 'Backyard'],
+      ['wind(5)', '0 to 7 against you, -7 behind you (backyard only)', yard, 'Backyard'],
+    ];
+    goalList.replaceChildren(...rows.map(([code, note, open, need]) => h('li', { class: open ? 'sheet-row' : 'sheet-row locked' },
+      h('code', null, code), h('span', null, open ? note : `opens when you finish the ${need}`))));
+  }
+
   function renderNext() {
+    if (sandbox) { nextButton.hidden = true; return; }
     const rec = app.save.pilot[id] || {};
     goalsCard.classList.toggle('done', !!rec.done);
     if (!rec.done) { nextButton.hidden = true; return; }
@@ -339,7 +397,10 @@ export function openMission(root, id, app) {
     arena.beginRun();
 
     const events = [];
-    const outcome = await app.python.run(code, runConfig(world, mission, Math.floor(Math.random() * 1e9), app.save.look), (e) => events.push(e));
+    if (sandbox) { world = sandboxWorld(code); sceneKey = ''; }
+    const config = runConfig(world, { ...mission, wind: windNow() }, Math.floor(Math.random() * 1e9), app.save.look);
+    if (sandbox) config.sandbox = { all: Object.keys(PLACES), open: openPlaces, place: setup.place };
+    const outcome = await app.python.run(code, config, (e) => events.push(e));
     if (!session.alive) return;
 
     const run = { flights: [], stdout: [], vars: outcome.vars || {}, code };
@@ -373,9 +434,15 @@ export function openMission(root, id, app) {
       if (last) showBanner(`${last.distance} ft`, SAID[last.outcome] || '');
     } else {
       renderConsole(run.stdout);
-      const verdict = judge(mission, run, earlier, guess);
-      session.lastVerdict = verdict;
-      applyVerdict(verdict, run, guess);
+      if (sandbox) {
+        const flown = run.flights[run.flights.length - 1];
+        if (flown) showBanner(`${flown.distance} ft`, `${SAID[flown.outcome] || ''} Top height ${flown.maxHeight} ft, ${flown.time.toFixed(1)} s in the air.`);
+        else showBanner('No throw', 'Use throw( ) to fly the plane.');
+      } else {
+        const verdict = judge(mission, run, earlier, guess);
+        session.lastVerdict = verdict;
+        applyVerdict(verdict, run, guess);
+      }
     }
     guessInput.value = '';
     session.running = false;

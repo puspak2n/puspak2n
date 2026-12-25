@@ -480,7 +480,43 @@ export const WORLDS = [
   { key: 'helipad', name: 'Helipad', about: 'Helicopters and hover control.', soon: true },
 ];
 
+/** Free flight. Each world that is finished opens more of it. */
+export const PLACES = {
+  hallway: { scene: 'hallway', length: 32, ceiling: 8, needs: 'hallway' },
+  gym: { scene: 'gym', length: 70, ceiling: 22, needs: 'gym' },
+  backyard: { scene: 'yard', length: 120, ceiling: 60, needs: 'backyard' },
+};
+export const PLAYGROUND = {
+  key: 'playground',
+  name: 'Playground',
+  sandbox: true,
+  precision: 1,
+  missions: [{
+    id: 'play',
+    sandbox: true,
+    title: 'Free flight',
+    teaches: 'Your own experiments',
+    brief: [
+      'This is your playground. No goals and no stars. Build any plane, pick the place, and fly it your way.',
+      'The list on the right shows everything you can change. Finishing a world opens more of it.',
+    ],
+    starter: 'place("hallway")\nplane.style = "dart"\nplane.paper = "plain"\nplane.color = "white"\nthrow(speed=20, angle=5)\n',
+    goals: [], bonus: [], hints: [],
+  }],
+};
+
+/** Reads place( ), wind( ) and height( ) out of playground code, so the scene can change as it is typed. */
+export function readSetup(code) {
+  const text = code.replace(/#.*$/gm, '');
+  const last = (re) => { const all = [...text.matchAll(re)]; return all.length ? all[all.length - 1][1] : null; };
+  const place = last(/\bplace\s*\(\s*["'](\w+)["']\s*\)/g);
+  const wind = last(/\bwind\s*\(\s*(-?\d+(?:\.\d+)?)\s*\)/g);
+  const height = last(/\bheight\s*\(\s*(\d+(?:\.\d+)?)\s*\)/g);
+  return { place: place ? place.toLowerCase() : 'hallway', wind: wind === null ? 0 : Number(wind), height: height === null ? 4 : Number(height) };
+}
+
 export function findMission(id) {
+  if (id === 'play') return { world: PLAYGROUND, mission: PLAYGROUND.missions[0], index: 0 };
   for (const world of WORLDS) {
     const index = (world.missions || []).findIndex((m) => m.id === id);
     if (index >= 0) return { world, mission: world.missions[index], index };

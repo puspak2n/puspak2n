@@ -20,6 +20,11 @@ sketch, its story and one number (Suzanne, Sky King, the Nakamura Lock, the 2022
 record dart and so on). The file opens before the mission and is collected in
 the hangar when the mission is won.
 
+The **Playground** is free flight with no goals: `place("hallway" | "gym" |
+"backyard")`, `wind( )`, `height( )`, every plane setting and any throw. It
+opens when the Hallway is finished, and each world finished after that opens
+more of it.
+
 Two modes share the same flight physics:
 
 - **Pilot** (about age 8 and up, needs a keyboard): typed Python. 17 missions

@@ -82,6 +82,45 @@ def throw(speed=10, angle=0):
     _throws[0] += 1
     return _fl.fly(speed, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper)
 
+def place(name):
+    box = _cfg.get('sandbox')
+    if not box:
+        raise FlightLabError('playground-only|place')
+    if not isinstance(name, str):
+        raise FlightLabError('look-not-text|place|' + _show(name))
+    if name.lower() not in box['all']:
+        raise FlightLabError('unknown-place|' + name)
+    if name.lower() not in box['open']:
+        raise FlightLabError('locked-place|' + name.lower())
+
+def wind(speed=0):
+    box = _cfg.get('sandbox')
+    if not box:
+        raise FlightLabError('playground-only|wind')
+    if not _is_number(speed):
+        raise FlightLabError('not-a-number|wind|' + _show(speed))
+    if 'backyard' not in box['open']:
+        raise FlightLabError('locked-place|backyard')
+    if box['place'] != 'backyard':
+        raise FlightLabError('wind-indoors')
+    if speed > 7:
+        raise FlightLabError('too-high|wind|' + str(speed) + '|A paper plane cannot fly in wind stronger than 7.')
+    if speed < -7:
+        raise FlightLabError('too-low|wind|' + str(speed) + '|A paper plane cannot fly in wind stronger than 7.')
+
+def height(feet=4):
+    box = _cfg.get('sandbox')
+    if not box:
+        raise FlightLabError('playground-only|height')
+    if not _is_number(feet):
+        raise FlightLabError('not-a-number|height|' + _show(feet))
+    if 'gym' not in box['open']:
+        raise FlightLabError('locked-place|gym')
+    if feet > 12:
+        raise FlightLabError('too-high|height|' + str(feet) + '|The tallest platform is 12 feet.')
+    if feet < 4:
+        raise FlightLabError('too-low|height|' + str(feet) + '|Your hand is 4 feet up when you stand on the ground.')
+
 def _no_input(*args):
     raise FlightLabError('no-input')
 
@@ -89,12 +128,12 @@ def _simple(v):
     return isinstance(v, (int, float, str, bool))
 
 def _run(src):
-    g = {'plane': plane, 'throw': throw, 'input': _no_input, '__name__': '__main__'}
+    g = {'plane': plane, 'throw': throw, 'input': _no_input, 'place': place, 'wind': wind, 'height': height, '__name__': '__main__'}
     exec(compile(src, 'main.py', 'exec'), g)
     keep = {}
     for k in g:
         v = g[k]
-        if k[0] == '_' or k == 'input':
+        if k[0] == '_' or k in ('input', 'place', 'wind', 'height'):
             continue
         if _simple(v):
             keep[k] = v
