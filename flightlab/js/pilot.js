@@ -463,7 +463,13 @@ export function openMission(root, id, app) {
             allowed: world.unlocked, maxSpeed: config.launcher ? 60 : 30, precision: config.precision,
             keep: mission.keep || [], score: missionScore(mission), code, quietAtTop: true,
           });
-          if (tip) { consoleBox.append(h('div', { class: 'coach' }, tip.text)); consoleBox.hidden = false; }
+          if (tip) {
+            // In a mission the coach waits to be asked, so the pilot gets to think first.
+            const ask = h('button', { class: 'btn coach-ask', type: 'button' }, 'Ask the coach');
+            ask.addEventListener('click', () => ask.replaceWith(h('div', { class: 'coach' }, tip.text)));
+            consoleBox.append(ask);
+            consoleBox.hidden = false;
+          }
         }
       }
     }

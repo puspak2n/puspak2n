@@ -355,7 +355,7 @@ export const WORLDS = [
     key: 'backyard',
     name: 'Backyard',
     about: 'Outdoors, like a real test pilot. Wind, nose weight, trim, glide ratio, and loops that run experiments.',
-    arena: { scene: 'yard', length: 120, ceiling: 60, launchHeight: 4 },
+    arena: { scene: 'yard', length: 600, ceiling: 1000, launchHeight: 4 },
     unlocked: ['wingspan', 'length', 'nose_clips', 'elevator'],
     precision: 1,
     missions: [
@@ -489,7 +489,7 @@ export const WORLDS = [
     key: 'stadium',
     name: 'Stadium',
     about: 'A real football field and a rubber-band launcher. Stored energy, yards, if and else, and your own functions.',
-    arena: { scene: 'field', length: 360, ceiling: 90, launchHeight: 4 },
+    arena: { scene: 'field', length: 1500, ceiling: 1000, launchHeight: 4 },
     unlocked: ['wingspan', 'length', 'nose_clips', 'elevator'],
     precision: 1,
     launcher: true,
@@ -629,7 +629,7 @@ export const WORLDS = [
     key: 'airfield',
     name: 'Airfield',
     about: 'A motor and a battery. Thrust, weight against range, battery math, and while loops.',
-    arena: { scene: 'field', length: 360, ceiling: 90, launchHeight: 4 },
+    arena: { scene: 'field', length: 1500, ceiling: 1000, launchHeight: 4 },
     unlocked: ['wingspan', 'length', 'nose_clips', 'elevator', 'motor', 'battery'],
     precision: 1,
     missions: [
@@ -729,7 +729,7 @@ export const WORLDS = [
         starter: 'plane.style = "hybrid"\nplane.motor = 2\nplane.battery = 3\nplane.elevator = 5\nthrow(speed=20, angle=5)\n',
         goals: [{ text: 'Land at 330 ft or more: the far end zone.', test: (c) => some(c, (f) => f.distance >= 330) }],
         bonus: [
-          { text: 'Touch down inside the end zone without hitting the far wall.', test: (c) => some(c, (f) => f.distance >= 330 && f.distance < 360 && !f.events.length) },
+          { text: 'Touch down inside the end zone: 330 to 360 ft, no farther.', test: (c) => some(c, (f) => f.distance >= 330 && f.distance <= 360) },
           { text: 'Guess within 10 ft, on a throw you have not flown before.', guess: true, test: goodGuess(10) },
         ],
         hints: ['More cells fly longer. Then fix what the extra weight does to the nose.', 'Six cells at power 2 run for 12 seconds. Trim the elevator up until it carries them.'],
@@ -747,9 +747,9 @@ export const WORLDS = [
 export const PLACES = {
   hallway: { scene: 'hallway', length: 32, ceiling: 8, needs: 'hallway' },
   gym: { scene: 'gym', length: 70, ceiling: 22, needs: 'gym' },
-  backyard: { scene: 'yard', length: 120, ceiling: 60, needs: 'backyard' },
+  backyard: { scene: 'yard', length: 600, ceiling: 1000, needs: 'backyard' },
   // A real football field: 100 yards between the goal lines, plus two 10-yard end zones.
-  football: { scene: 'field', length: 360, ceiling: 90, needs: 'backyard' },
+  football: { scene: 'field', length: 1500, ceiling: 1000, needs: 'backyard' },
 };
 export const PLAYGROUND = {
   key: 'playground',

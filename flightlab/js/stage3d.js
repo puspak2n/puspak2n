@@ -78,7 +78,7 @@ export class Stage3D {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.three = new THREE.Scene();
     this.three.background = new THREE.Color(INK);
-    this.camera = new THREE.PerspectiveCamera(34, 1, 0.5, 400);
+    this.camera = new THREE.PerspectiveCamera(34, 1, 0.5, 6000);
     this.cam = { pos: new THREE.Vector3(10, 5, 40), tgt: new THREE.Vector3(10, 4, 0), bottom: 0 };
     this.room = new THREE.Group();
     this.props = new THREE.Group();
@@ -249,7 +249,9 @@ export class Stage3D {
     this.outdoor = yard;
     this.topFt = yard ? 15 : s.ceiling;   // how much height the camera frames
     this.three.background = new THREE.Color(yard ? '#9FD3F5' : INK);
-    const x0 = -this.leftFt - (yard ? 30 : 3), x1 = s.length + (yard ? 30 : 0.9), wide = x1 - x0, cx = (x0 + x1) / 2, deep = FRONT - BACK;
+    const near = Math.min(s.length, field ? 360 : yard ? 120 : s.length);   // the part drawn in detail
+    this.nearFt = near;
+    const x0 = -this.leftFt - (yard ? 30 : 3), x1 = near + (yard ? 30 : 0.9), wide = x1 - x0, cx = (x0 + x1) / 2, deep = FRONT - BACK;
 
     this.three.add(this.lightRig());
 
@@ -283,16 +285,16 @@ export class Stage3D {
         for (let i = 0; i < s.length; i++) { g.fillStyle = i % 2 ? '#2E6BE6' : '#D8453B'; g.fillRect(X(i), t0, pxFt, th); }
       } else {
         g.fillStyle = '#F7C92B';
-        g.fillRect(X(0), t0, s.length * pxFt, th);
+        g.fillRect(X(0), t0, near * pxFt, th);
         g.fillStyle = INK;
-        for (let i = 0; i <= s.length; i++) { const big = i % 5 === 0; g.fillRect(X(i) - (big ? 3 : 1.5), t0, big ? 6 : 3, big ? th : th * 0.45); }
+        for (let i = 0; i <= near; i++) { const big = i % 5 === 0; g.fillRect(X(i) - (big ? 3 : 1.5), t0, big ? 6 : 3, big ? th : th * 0.45); }
       }
-      const every = s.length > 200 ? 30 : s.cadet || pxFt > 70 ? 1 : 5;
+      const every = near > 200 ? 30 : s.cadet || pxFt > 70 ? 1 : 5;
       g.fillStyle = INK;
-      for (let i = 0; i <= s.length; i += every) {
+      for (let i = 0; i <= near; i += every) {
         const big = i % 5 === 0 || s.cadet;
         g.globalAlpha = big ? 1 : 0.6;
-        g.font = `700 ${Math.round(pxFt * (s.length > 200 ? 5 : s.cadet ? 0.7 : i % 5 === 0 ? 1.25 : 0.5))}px Andika, sans-serif`;
+        g.font = `700 ${Math.round(pxFt * (near > 200 ? 5 : s.cadet ? 0.7 : i % 5 === 0 ? 1.25 : 0.5))}px Andika, sans-serif`;
         g.fillText(String(i), X(i), t0 + th + 6);
       }
       g.globalAlpha = 1;
@@ -300,13 +302,32 @@ export class Stage3D {
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(wide, deep), mat(0xffffff, { map: floorTex }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(cx, 0, (BACK + FRONT) / 2);
+    if (yard && s.length > near) {
+      // Open ground beyond the marked part, with a distance sign every 100 ft so a long flight can be read.
+      const far = new THREE.Mesh(new THREE.PlaneGeometry(s.length - near + 400, 400), mat(0x74B862));
+      far.rotation.x = -Math.PI / 2;
+      far.position.set(near + (s.length - near + 400) / 2 - 30, -0.05, -150);
+      far.receiveShadow = true;
+      this.room.add(far);
+      const under = new THREE.Mesh(new THREE.PlaneGeometry(near + 200, 400), mat(0x74B862));
+      under.rotation.x = -Math.PI / 2;
+      under.position.set(near / 2 - 30, -0.06, -150);
+      this.room.add(under);
+      for (let x = Math.ceil((near + 1) / 100) * 100; x <= s.length; x += 100) {
+        this.room.add(box(0.5, 0.06, deep, new THREE.MeshBasicMaterial({ color: 0xFFFFFF }), x, 0.02, (BACK + FRONT) / 2, false));
+        this.room.add(box(0.3, 7, 0.3, mat(0x6F7F99), x, 3.5, BACK + 1));
+        const sign = label(`${x} ft`, { bg: '#15284A', tall: 3 });
+        sign.position.set(x, 9, BACK + 1);
+        this.room.add(sign);
+      }
+    }
     floor.receiveShadow = true;
     this.room.add(floor);
 
     if (yard) {
       // A long fence, some trees, and a windsock that shows the wind.
-      this.room.add(box(wide, 4.5, 0.25, mat(0xC9A26B), cx, 2.25, BACK - 0.2));
-      for (let x = Math.ceil(x0 / 14) * 14; x < x1; x += 14) {
+      this.room.add(box(s.length + 120 - x0, 4.5, 0.25, mat(0xC9A26B), (x0 + s.length + 120) / 2, 2.25, BACK - 0.2));
+      for (let x = Math.ceil(x0 / 14) * 14; x < s.length + 60; x += x < near ? 14 : 42) {
         this.room.add(box(0.9, 7, 0.9, mat(0x7A5230), x + 5, 3.5, BACK - 3));
         const crown = new THREE.Mesh(new THREE.SphereGeometry(4.2, 14, 10), mat(0x3E9B4F));
         crown.position.set(x + 5, 9.5, BACK - 3);
@@ -391,12 +412,12 @@ export class Stage3D {
     const rig = new THREE.Group();
     rig.add(new THREE.HemisphereLight(0xffffff, 0xd8c8a8, 1.9));
     const sun = new THREE.DirectionalLight(0xfff4dd, 1.5);
-    sun.position.set(s.length * 0.35, Math.min(s.ceiling, 22) + 22, 16);
-    sun.target.position.set(s.length * 0.5, 0, 0);
+    sun.position.set(Math.min(s.length, 400) * 0.35, Math.min(s.ceiling, 22) + 22, 16);
+    sun.target.position.set(Math.min(s.length, 400) * 0.5, 0, 0);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const c = sun.shadow.camera;
-    c.left = -s.length * 0.75; c.right = s.length * 0.75; c.top = 14; c.bottom = -14; c.near = 1; c.far = 90;
+    const reach = Math.min(s.length, 400); c.left = -reach * 0.75; c.right = reach * 0.75; c.top = 14; c.bottom = -14; c.near = 1; c.far = 90;
     sun.shadow.bias = -0.0008;
     rig.add(sun, sun.target);
     this.lights = rig;
@@ -433,9 +454,10 @@ export class Stage3D {
     const m = s.mark;
     if (m && m.kind === 'mat') this.props.add(box(m.to - m.from, 0.3, 4.4, mat(0x2E6BE6), (m.from + m.to) / 2, 0.15, 0));
     if (m && m.kind === 'line') {
-      const zone = new THREE.Mesh(new THREE.PlaneGeometry(s.length - m.from, 5), new THREE.MeshBasicMaterial({ color: 0x1B8A5A, transparent: true, opacity: 0.32 }));
+      const zoneEnd = Math.min(s.length, Math.max(m.from + 40, this.nearFt || s.length));
+      const zone = new THREE.Mesh(new THREE.PlaneGeometry(zoneEnd - m.from, 5), new THREE.MeshBasicMaterial({ color: 0x1B8A5A, transparent: true, opacity: 0.32 }));
       zone.rotation.x = -Math.PI / 2;
-      zone.position.set((m.from + s.length) / 2, 0.03, -1.6);
+      zone.position.set((m.from + zoneEnd) / 2, 0.03, -1.6);
       if (this.outdoor) zone.material.color.setHex(0xFFF27A);
       this.props.add(zone);
       this.zone = zone;
@@ -785,6 +807,13 @@ export class Stage3D {
     const dist = viewTall / 2 / tanV + 1;
     const tx = clamp(at.x + 2.5, 1, s.length - 2);
     // In a tall room, keep some floor in view below the plane so its height can be judged.
+    if (this.outdoor) {
+      // Keep the plane and the ground both in the picture: the higher it flies, the further back the camera sits.
+      const tall = Math.max(viewTall, at.y * 1.25 + 4);
+      const back = tall / 2 / tanV + 1;
+      const tgtX = clamp(at.x + 2.5 + tall * 0.1, 1, s.length - 2);
+      return { tgt: new THREE.Vector3(tgtX, tall * 0.42, 0), pos: new THREE.Vector3(tgtX - back * 0.35, tall * 0.42 + back * 0.12, back * 0.92), bottom: 0 };
+    }
     const ty = this.topFt <= 12 ? this.topFt * 0.46 : clamp(at.y * 0.62 + 1.2, viewTall * 0.4, Math.max(viewTall * 0.4, s.ceiling - viewTall * 0.4));
     return { tgt: new THREE.Vector3(tx, ty, 0), pos: new THREE.Vector3(tx - dist * 0.42, ty + dist * 0.16, dist * 0.9), bottom: 0 };
   }
