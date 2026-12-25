@@ -10,6 +10,8 @@ import { runConfig, judge } from './judge.js';
 import { findMission, nextMission } from './missions.js';
 import { starsOf } from './store.js';
 import * as sfx from './sfx.js';
+import { planeById } from './planes.js';
+import { cardNode } from './cards.js';
 
 const SAID = {
   glide: 'A smooth glide!',
@@ -60,6 +62,7 @@ export function openMission(root, id, app) {
   const guessBonus = mission.bonus.findIndex((b) => b.guess);
   const record = () => (app.save.pilot[id] = app.save.pilot[id] || {});
   const session = { flights: [], hints: 0, running: false, alive: true, lastVerdict: null };
+  const plane = planeById(mission.plane);
 
   // ---- build the screen ----------------------------------------------
   const canvas = h('canvas', { class: 'stage', 'aria-label': 'The room, the thrower and the flight' });
@@ -168,7 +171,7 @@ export function openMission(root, id, app) {
   renderConsole([]);
   renderNext();
   renderSound();
-  if (!(app.save.pilot[id] && app.save.pilot[id].done)) showBrief();
+  if (!(app.save.pilot[id] && app.save.pilot[id].done)) { if (plane) showPlane(); else showBrief(); }
 
   // ---- drawing the panels ---------------------------------------------
 
@@ -271,7 +274,18 @@ export function openMission(root, id, app) {
       h('h2', null, 'Your mission'),
       mission.brief.map((p) => h('p', null, p)),
       h('div', { class: 'sheet-actions' },
-        h('button', { class: 'btn primary', type: 'button', onclick: () => { closeSheet(); editor.focus(); } }, 'Let’s go'))));
+        h('button', { class: 'btn primary', type: 'button', onclick: () => { closeSheet(); editor.focus(); } }, 'Let’s go'),
+        plane ? h('button', { class: 'btn', type: 'button', onclick: showPlane }, 'Plane file') : null)));
+    sheet.hidden = false;
+  }
+
+  /** The real plane this mission is paired with, and its story. */
+  function showPlane() {
+    sheet.className = 'sheet plane-sheet';
+    sheet.replaceChildren(h('div', { class: 'sheet-body' },
+      cardNode(plane),
+      h('div', { class: 'sheet-actions' },
+        h('button', { class: 'btn primary', type: 'button', onclick: showBrief }, 'Your mission', h('span', { html: icons.next() })))));
     sheet.hidden = false;
   }
 
@@ -283,6 +297,7 @@ export function openMission(root, id, app) {
     sheet.replaceChildren(h('div', { class: 'sheet-body' },
       h('h2', null, 'Mission complete! ', starRow(flags, 28)),
       h('p', null, mission.debrief),
+      plane ? h('p', { class: 'collected' }, `Plane card collected: ${plane.name}.`) : null,
       next ? null : h('p', null, 'That is every mission built so far. More worlds are on the way.'),
       h('div', { class: 'sheet-actions' },
         h('a', { class: 'btn next', href: nextButton.getAttribute('href') }, nextButton.textContent, h('span', { html: icons.next() })),

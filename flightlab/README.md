@@ -15,6 +15,11 @@ It is a game first. The learning rides on it:
 - The floor is a tape measure, the wall has a height chart, and a live counter
   rides above the plane.
 
+Every mission is paired with a **plane file**: a real, named paper plane with a
+sketch, its story and one number (Suzanne, Sky King, the Nakamura Lock, the 2022
+record dart and so on). The file opens before the mission and is collected in
+the hangar when the mission is won.
+
 Two modes share the same flight physics:
 
 - **Pilot** (about age 8 and up, needs a keyboard): typed Python. 11 missions
@@ -63,6 +68,7 @@ so the guess has to come from the pattern in the flight log.
 | `js/errors.js` | Turns Python errors into plain words with the line number, and keeps the real Python message underneath. |
 | `js/missions.js`, `js/judge.js` | Pilot missions and scoring. Every mission carries a reference solution. |
 | `js/cadet.js` | Cadet missions and screen. |
+| `js/planes.js`, `js/cards.js` | The plane files (text, checked facts, sketches) and the cards and hangar that show them. |
 | `js/arena.js` | The game stage: scenery, the animated thrower, the follow camera, rings, the angle guide, the guess flag, particles and confetti. |
 | `js/sfx.js` | Sound effects made with the Web Audio API (no sound files). |
 | `js/blueprint.js` | The plane from above on a one-inch grid. |
@@ -90,11 +96,47 @@ exist in the model and are locked until the Backyard world is built.
 - `cadet.test.mjs`: every Cadet mission can be won with the controls it offers.
 - `errors.test.mjs`: 28 broken programs each get the right line and message.
 - `aim.test.mjs`: the angle guide reads speed and angle out of the code as typed.
+- `planes.test.mjs`: every mission has a plane file, and the worked-out numbers
+  (such as "beat the old record by 19 feet 6 inches") match the records.
+
+## Where the plane facts come from
+
+The plane files are written for children, so each figure was checked before it
+went in. Records can be broken, so the text says when a record was set, not
+that it still stands.
+
+- 2022 distance record (289 ft 9 in, Dillon Ruble with Garrett Jensen and
+  Nathaniel Erickson): [Guinness World Records Kids](https://kids.guinnessworldrecords.com/news/2023/1/his-paper-plane-flew-88-metres-732788),
+  [General Aviation News](https://generalaviationnews.com/2023/03/21/paper-airplane-sets-world-record)
+- Suzanne (226 ft 10 in, John Collins and Joe Ayoob, 2012; previous record
+  207 ft 4 in): [Live Science](https://livescience.com/33741-record-paper-airplane-throw.html),
+  [Smithsonian Magazine](https://www.smithsonianmag.com/smart-news/how-fold-world-record-setting-paper-airplane-180953417/)
+- Sky King and the time-aloft records (27.9 s in 2009, 29.2 s in 2010, Takuo
+  Toda): [Guinness World Records](https://www.guinnessworldrecords.jp/world-records/longest-time-flying-a-paper-aircraft),
+  [TIME](https://content.time.com/time/specials/packages/article/0,28804,1934027_1934003_1933991,00.html)
+- Ken Blackburn (27.6 s, Georgia Dome, 8 October 1998; 16.89 s in 1983):
+  [NASA](https://www.nasa.gov/image-article/record-breaking-paper-airplane),
+  [World Science Festival](https://www.worldsciencefestival.com/participants/ken-blackburn/)
+- The Nakamura Lock: [Exploratorium](https://annex.exploratorium.edu/exploring/paper/airplanes.html),
+  [CSIRO Double Helix](https://blog.doublehelix.csiro.au/nakamura-lock-plane)
+- The Bulldog Dart and the Harrier: [The Art of Manliness](https://www.artofmanliness.com/skills/how-to/how-to-make-the-worlds-best-paper-airplanes)
+- White Wings and the 1967 competition (Yasuaki Ninomiya):
+  [Wikipedia](https://en.wikipedia.org/wiki/Yasuaki_Ninomiya),
+  [Highlighting Japan](https://www.gov-online.go.jp/eng/publicity/book/hlj/html/202112/202112_11_en.html)
+- Arturo's Desert Eagle (45 ft, about 800 lb, March 2012):
+  [Popular Science](https://www.popsci.com/technology/article/2012-03/video-800-pounds-and-45-feet-long-largest-ever-paper-airplane-takes-flight/),
+  [The Register](https://www.theregister.com/2012/03/26/desert_eagle/)
+- The paper space shuttle (Mach 7 wind-tunnel test, 2008):
+  [NBC News](https://www.nbcnews.com/news/amp/wbna23827045),
+  [Smithsonian Air & Space](https://www.smithsonianmag.com/air-space-magazine/the-ultimate-paper-airplane-51433308/)
+
+The sketches are simple top views drawn for the game, not folding guides.
 
 ## Adding a mission
 
 Add an entry to a world in `js/missions.js` with `brief`, `starter`, `goals`,
-two `bonus` items, `hints`, `debrief` and a `solve` list, then run the tests.
+two `bonus` items, `hints`, `debrief`, a `plane` (an id from `js/planes.js`) and
+a `solve` list, then run the tests.
 
 ## Not built yet
 

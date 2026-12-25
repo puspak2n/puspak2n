@@ -29,6 +29,7 @@ export const WORLDS = [
     missions: [
       {
         id: 'h1',
+        plane: 'dart',
         title: 'First flight',
         teaches: 'Run a program',
         brief: [
@@ -52,6 +53,7 @@ export const WORLDS = [
       },
       {
         id: 'h2',
+        plane: 'record2022',
         title: 'Throw harder',
         teaches: 'Change a number',
         brief: [
@@ -74,6 +76,7 @@ export const WORLDS = [
       },
       {
         id: 'h3',
+        plane: 'nakamura',
         title: 'Land on the mat',
         teaches: 'Predict, then test',
         brief: [
@@ -96,6 +99,7 @@ export const WORLDS = [
       },
       {
         id: 'h4',
+        plane: 'bulldog',
         title: 'Up and over',
         teaches: 'A second setting',
         brief: [
@@ -121,6 +125,7 @@ export const WORLDS = [
       },
       {
         id: 'h5',
+        plane: 'harrier',
         title: 'Under the beam',
         teaches: 'Negative numbers',
         brief: [
@@ -145,6 +150,7 @@ export const WORLDS = [
       },
       {
         id: 'h6',
+        plane: 'suzanne',
         title: 'How much farther?',
         teaches: 'Variables and subtraction',
         brief: [
@@ -197,6 +203,7 @@ export const WORLDS = [
     missions: [
       {
         id: 'g1',
+        plane: 'whitewings',
         title: 'A plane of your own',
         teaches: 'Set the plane’s numbers',
         brief: [
@@ -221,6 +228,7 @@ export const WORLDS = [
       },
       {
         id: 'g2',
+        plane: 'deserteagle',
         title: 'Wing area',
         teaches: 'Multiply and divide',
         brief: [
@@ -251,6 +259,7 @@ export const WORLDS = [
       },
       {
         id: 'g3',
+        plane: 'skyking',
         title: 'Float',
         teaches: 'Read the data',
         brief: [
@@ -275,6 +284,7 @@ export const WORLDS = [
       },
       {
         id: 'g4',
+        plane: 'blackburn',
         title: 'A fair test',
         teaches: 'Averages',
         wobble: 1,
@@ -309,6 +319,7 @@ export const WORLDS = [
       },
       {
         id: 'g5',
+        plane: 'spaceshuttle',
         title: 'The long shot',
         teaches: 'Put it all together',
         launchHeight: 10,

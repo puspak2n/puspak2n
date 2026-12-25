@@ -6,6 +6,8 @@ import { h, icons, speak, feet } from './ui.js';
 import { Arena } from './arena.js';
 import { simulate, ringPass } from './physics.js';
 import * as sfx from './sfx.js';
+import { planeById } from './planes.js';
+import { cardNode } from './cards.js';
 
 const ROOM = { scene: 'hallway', length: 26, ceiling: 8, launchHeight: 4, cadet: true };
 const STEP = { speed: { min: 4, max: 25, by: 1 }, angle: { min: -10, max: 40, by: 5 } };
@@ -14,37 +16,37 @@ const onMat = (m) => (f) => f.distance >= m.from && f.distance <= m.to && !f.eve
 
 export const CADET = [
   {
-    id: 'c1', title: 'Fly!', say: 'Tap FLY. Watch the plane go.',
+    id: 'c1', plane: 'dart', title: 'Fly!', say: 'Tap FLY. Watch the plane go.',
     speed: 10, angle: 0, controls: [], test: () => true,
   },
   {
-    id: 'c2', title: 'Go far', say: 'Make speed a bigger number. Land past the flag.',
+    id: 'c2', plane: 'record2022', title: 'Go far', say: 'Make speed a bigger number. Land past the flag.',
     speed: 8, angle: 0, controls: ['speed'], mark: { kind: 'line', from: 15 }, test: (f) => f.distance >= 15,
   },
   {
-    id: 'c8', title: 'Through the ring', say: 'Fly the plane through the ring. Make speed bigger.',
+    id: 'c8', plane: 'nakamura', title: 'Through the ring', say: 'Fly the plane through the ring. Make speed bigger.',
     speed: 8, angle: 0, controls: ['speed'], rings: [{ x: 8, y: 2.9, r: 1 }],
     test: (f) => ringPass(f, { x: 8, y: 2.9, r: 1 }) !== null,
   },
   {
-    id: 'c3', title: 'Land on the mat', say: 'Land on the blue mat. Make speed a smaller number.',
+    id: 'c3', plane: 'bulldog', title: 'Land on the mat', say: 'Land on the blue mat. Make speed a smaller number.',
     speed: 18, angle: 0, controls: ['speed'], mark: { kind: 'mat', from: 10, to: 12 }, test: onMat({ from: 10, to: 12 }),
   },
   {
-    id: 'c4', title: 'Count the jumps', kind: 'count', say: 'Tap FLY. Then count the jumps to the star.',
+    id: 'c4', plane: 'suzanne', title: 'Count the jumps', kind: 'count', say: 'Tap FLY. Then count the jumps to the star.',
     speed: 10, angle: 0, controls: [], star: 14, ask: 'How many more feet to the star?',
   },
   {
-    id: 'c5', title: 'Up and over', say: 'Boxes! Make angle bigger. The plane will go up and over.',
+    id: 'c5', plane: 'deserteagle', title: 'Up and over', say: 'Boxes! Make angle bigger. The plane will go up and over.',
     speed: 20, angle: 0, controls: ['speed', 'angle'], mark: { kind: 'line', from: 12 },
     obstacles: [{ name: 'boxes', x: 7, y: 0, w: 1.5, h: 5 }], test: (f) => f.distance >= 12 && !f.events.length,
   },
   {
-    id: 'c6', title: 'Count back', kind: 'count', say: 'Tap FLY. The plane goes past the star. Count the jumps back.',
+    id: 'c6', plane: 'skyking', title: 'Count back', kind: 'count', say: 'Tap FLY. The plane goes past the star. Count the jumps back.',
     speed: 20, angle: 0, controls: [], star: 18, ask: 'How many feet past the star?',
   },
   {
-    id: 'c7', title: 'Just right', say: 'Land on the little mat. Not too far. Not too short.',
+    id: 'c7', plane: 'spaceshuttle', title: 'Just right', say: 'Land on the little mat. Not too far. Not too short.',
     speed: 10, angle: 0, controls: ['speed', 'angle'], mark: { kind: 'mat', from: 20, to: 21 }, test: onMat({ from: 20, to: 21 }),
   },
 ];
@@ -96,7 +98,9 @@ export function openCadet(root, id, app) {
       h('button', { class: 'btn sound', type: 'button', 'aria-label': 'Read it to me', onclick: () => speak(`${sayText.textContent} ${resultText.textContent}`) }, h('span', { html: icons.sound(28) })),
       h('div', null, sayText, resultText, choices)),
     h('div', { class: 'cadet-row' }, codeLine, flyButton, nextButton));
-  const screen = h('main', { class: 'game cadet' }, h('div', { class: 'stage-box' }, canvas), hud, deck);
+  const sheet = h('div', { class: 'sheet plane-sheet', hidden: true });
+  const sheetLayer = h('div', { class: 'sheet-layer' }, sheet);
+  const screen = h('main', { class: 'game cadet' }, h('div', { class: 'stage-box' }, canvas), hud, deck, sheetLayer);
   root.replaceChildren(screen);
 
   const arena = new Arena(canvas);
@@ -106,7 +110,10 @@ export function openCadet(root, id, app) {
   });
   const fit = () => {
     const tall = screen.getBoundingClientRect().height;
-    arena.setInsets({ top: hud.getBoundingClientRect().height, bottom: Math.min(deck.getBoundingClientRect().height, tall * 0.6) });
+    const top = hud.getBoundingClientRect().height, bottom = Math.min(deck.getBoundingClientRect().height, tall * 0.6);
+    arena.setInsets({ top, bottom });
+    sheetLayer.style.top = `${top}px`;
+    sheetLayer.style.bottom = `${bottom}px`;
   };
   const watcher = new ResizeObserver(fit);
   watcher.observe(deck);
@@ -177,6 +184,22 @@ export function openCadet(root, id, app) {
     arena.celebrate();
     sfx.win();
     speak(words);
+    showCard();
+  }
+
+  /** After a win, the mission's plane file pops up as a card to collect. */
+  function showCard() {
+    const plane = planeById(mission.plane);
+    if (!plane) return;
+    setTimeout(() => {
+      if (!state.alive) return;
+      sheet.replaceChildren(h('div', { class: 'sheet-body' },
+        cardNode(plane, { short: true }),
+        h('div', { class: 'sheet-actions' },
+          h('button', { class: 'btn sound', type: 'button', 'aria-label': 'Read it to me', onclick: () => speak(`${plane.name}. ${plane.short}`) }, h('span', { html: icons.sound(26) })),
+          h('button', { class: 'btn primary', type: 'button', onclick: () => { sheet.hidden = true; } }, 'Got it'))));
+      sheet.hidden = false;
+    }, 1300);
   }
 
   function askCount(flight) {
@@ -212,6 +235,7 @@ export function openCadet(root, id, app) {
     if (state.busy) { arena.skip(); return; }
     state.busy = true;
     sfx.wake();
+    sheet.hidden = true;
     choices.replaceChildren();
     arena.set({ hops: null });
     resultText.textContent = '';

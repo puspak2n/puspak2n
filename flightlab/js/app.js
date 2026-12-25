@@ -10,6 +10,8 @@ import { Python } from './python.js';
 import { Arena } from './arena.js';
 import { simulate } from './physics.js';
 import * as sfx from './sfx.js';
+import { PLANES } from './planes.js';
+import { cardNode, owned, ownedCount } from './cards.js';
 
 const root = document.getElementById('app');
 const built = WORLDS.filter((w) => !w.soon);
@@ -49,6 +51,7 @@ function route() {
     return;
   }
   if (name === 'missions') leave = showMissions();
+  else if (name === 'hangar') leave = showHangar();
   else if (name.startsWith('mission-')) leave = openMission(root, name.slice(8), app);
   else if (name === 'cadet') leave = showCadetList();
   else if (name.startsWith('cadet-')) leave = openCadet(root, name.slice(6), app);
@@ -102,6 +105,9 @@ function showHome() {
         h('span', { class: 'mode-foot' },
           h('span', { class: 'tally' }, h('span', { class: 'star on', html: icons.star(18) }), `${cadetStars()} of ${CADET.length}`),
           h('span', { class: 'mode-go' }, 'Play', h('span', { html: icons.next(18) }))))),
+    h('a', { class: 'hangar-link', href: '#hangar' },
+      h('span', { class: 'hangar-plane', html: icons.plane(20) }),
+      `Hangar: ${ownedCount(app.save)} of ${PLANES.length} plane cards`, h('span', { html: icons.next(18) })),
     h('details', { class: 'grownups' },
       h('summary', null, 'For grown-ups'),
       h('div', { class: 'grownups-body' },
@@ -185,8 +191,22 @@ function showMissions() {
     h('header', { class: 'bar' },
       h('a', { class: 'btn back', href: '#home' }, h('span', { html: icons.back() }), 'Home'),
       h('div', { class: 'bar-title' }, h('span', { class: 'eyebrow' }, 'Pilot'), h('h1', null, 'Missions')),
+      h('a', { class: 'btn quiet', href: '#hangar' }, `Hangar ${ownedCount(app.save)}/${PLANES.length}`),
       h('div', { class: 'bar-stars tally' }, h('span', { class: 'star on', html: icons.star(22) }), `${pilotStars()} of ${pilotMissions.length * 3}`)),
     h('div', { class: 'worlds' }, sections)));
+  return () => {};
+}
+
+// ---- the hangar: collected plane files ---------------------------------------
+
+function showHangar() {
+  root.replaceChildren(h('main', { class: 'list hangar' },
+    h('header', { class: 'bar' },
+      h('a', { class: 'btn back', href: '#home' }, h('span', { html: icons.back() }), 'Home'),
+      h('div', { class: 'bar-title' }, h('span', { class: 'eyebrow' }, 'Real paper planes and their stories'), h('h1', null, 'The hangar')),
+      h('div', { class: 'bar-stars tally' }, `${ownedCount(app.save)} of ${PLANES.length}`)),
+    h('div', { class: 'hangar-grid' }, PLANES.map((plane) => cardNode(plane, { locked: !app.save.unlockAll && !owned(app.save, plane.id) }))),
+    h('p', { class: 'hangar-note' }, 'The drawings are simple sketches from above, not folding guides.')));
   return () => {};
 }
 
