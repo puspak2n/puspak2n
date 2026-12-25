@@ -6,6 +6,7 @@
 import { ringPass } from './physics.js';
 import { prefersStill } from './ui.js';
 import * as sfx from './sfx.js';
+import { drawPaperPlane } from './paperplane.js';
 
 const INK = '#15284A';
 const GO = '#E0531C';
@@ -105,12 +106,15 @@ export class Arena {
     this.flight = null;
     this.passed.clear();
     this.mood = null;
-    this.look = { color: 'white' };
+    this.look = { color: 'white', style: 'dart', paper: 'plain', ...(this.scene.look || {}) };
     this.layout();
     this.cam = { k: 1, tx: 0, ty: 0 };
   }
 
-  set(part) { Object.assign(this.scene, part); }
+  set(part) {
+    Object.assign(this.scene, part);
+    if (part.look) this.look = { ...this.look, ...part.look };
+  }
 
   /** Space the screen's own panels cover, so the whole room fits between them. */
   setInsets(insets) { this.insets = { ...this.insets, ...insets }; }
@@ -143,7 +147,7 @@ export class Arena {
     this.skip();
     if (this.flight) this.runFlights.push(this.flight);
     this.flight = flight;
-    this.look = flight.look || { color: 'white' };
+    this.look = { ...this.look, ...(flight.look || {}) };
     this.scene.design = flight.design;
     this.simTime = 0;
     this.done = false;
@@ -415,7 +419,7 @@ export class Arena {
     const held = [j.hand[0] + Math.cos(tiltNow) * reach, j.hand[1] + Math.sin(tiltNow) * reach];
     if (inHand) {
       this.held = held;
-      this.drawPlane(held[0], held[1], j.tilt + (aim ? clamp(aim.angle, -45, 80) : 0), s.design, false, this.anim ? this.look : { color: 'white' });
+      this.drawPlane(held[0], held[1], j.tilt + (aim ? clamp(aim.angle, -45, 80) : 0), s.design, false, this.look);
       this.drawThrower(j);
     } else {
       this.drawThrower(j);
@@ -1059,7 +1063,7 @@ export class Arena {
 
   /** Drawn length of the plane: near true size when zoomed in, but never too small to see. */
   planeLen(design) {
-    const onScreen = clamp((design.length / 12) * this.S * this.cam.k * 1.5, 46, 120);
+    const onScreen = clamp((design.length / 12) * this.S * this.cam.k * 2.1, 64, 150);
     return onScreen / this.cam.k;
   }
 
@@ -1076,23 +1080,11 @@ export class Arena {
   drawPlane(xFt, yFt, thDeg, design, crumpled, look) {
     const { ctx } = this;
     const len = this.planeLen(design);
-    const wing = 0.1 + 0.022 * design.wingspan;
-    const [fill, shade] = PAINT[(look && look.color) || 'white'] || PAINT.white;
     ctx.save();
     ctx.translate(this.X(xFt), this.Y(yFt));
     ctx.rotate((-thDeg * Math.PI) / 180);
     ctx.translate(-0.5 * len, 0); // the nose is the point that gets measured
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 1.8;
-    ctx.strokeStyle = INK;
-    ctx.beginPath();
-    ctx.moveTo(0.5 * len, 0); ctx.lineTo(-0.5 * len, 0); ctx.lineTo(-0.4 * len, 0.17 * len); ctx.lineTo(0.12 * len, 0.1 * len);
-    ctx.closePath();
-    ctx.fillStyle = shade; ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(0.5 * len, 0); ctx.lineTo(-0.5 * len, 0); ctx.lineTo(-0.5 * len, -wing * len);
-    ctx.closePath();
-    ctx.fillStyle = crumpled ? shade : fill; ctx.fill(); ctx.stroke();
+    drawPaperPlane(ctx, { len, design, look, crumpled });
     ctx.restore();
   }
 

@@ -3,7 +3,7 @@
 // proper names too.
 
 const WORDS = ['throw', 'plane', 'print', 'speed', 'angle', 'range', 'round', 'for', 'if', 'else', 'while', 'def', 'return', 'True', 'False', 'in'];
-const SETTINGS = ['wingspan', 'length', 'color', 'nose_clips', 'elevator'];
+const SETTINGS = ['wingspan', 'length', 'color', 'style', 'paper', 'nose_clips', 'elevator'];
 const COLORS = ['white', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black'];
 const OPS = { __add__: '+', __sub__: '-', __mul__: '*', __truediv__: '/', __floordiv__: '//', __mod__: '%', __lt__: '<', __gt__: '>', __le__: '<=', __ge__: '>=' };
 const KINDS = { str: 'text', int: 'a number', float: 'a number', NoneType: 'nothing', list: 'a list', bool: 'True or False', function: 'a function' };
@@ -126,14 +126,15 @@ function explainLab(code, parts) {
   switch (code) {
     case 'unknown-setting': {
       const guess = closest(parts[0], SETTINGS);
-      return `The plane has no setting called ${parts[0]}.` + (guess ? ` Did you mean ${guess}?` : ' Its settings are color, wingspan and length.');
+      return `The plane has no setting called ${parts[0]}.` + (guess ? ` Did you mean ${guess}?` : ' Its settings are style, paper, color, wingspan and length.');
     }
-    case 'unknown-colour': {
-      const guess = closest(parts[0], COLORS);
-      return `Flight Lab has no paint called ${parts[0]}.` + (guess ? ` Did you mean ${guess}?` : ' Try red, orange, yellow, green, blue, purple, pink, white or black.');
+    case 'unknown-look': {
+      const lists = { color: COLORS, style: ['dart', 'jet', 'glider', 'shuttle'], paper: ['plain', 'lined', 'grid'] };
+      const guess = closest(parts[1], lists[parts[0]]);
+      return `Flight Lab has no ${parts[0]} called ${parts[1]}.` + (guess ? ` Did you mean ${guess}?` : ` Try ${lists[parts[0]].join(', ')}.`);
     }
-    case 'colour-not-text':
-      return `A colour is text, so it needs quotes: plane.color = "red". You gave it ${parts[0]}.`;
+    case 'look-not-text':
+      return `plane.${parts[0]} is a word, so it needs quotes, like plane.${parts[0]} = "${parts[0] === 'style' ? 'jet' : parts[0] === 'paper' ? 'lined' : 'red'}". You gave it ${parts[1]}.`;
     case 'locked-setting':
       return `plane.${parts[0]} is still locked. You will unlock it in a later world.`;
     case 'not-a-number':

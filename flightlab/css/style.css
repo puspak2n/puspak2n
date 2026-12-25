@@ -186,6 +186,7 @@ canvas { display: block; }
   touch-action: manipulation;
 }
 .hud-btn > span { display: inline-flex; }
+.hud-btn.wide { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 12px; font-weight: 700; }
 .hud-btn.off { opacity: 0.45; }
 .hud-title { flex: 1; min-width: 0; }
 .hud-title .eyebrow { color: #A9B9D6; font-size: 12px; }

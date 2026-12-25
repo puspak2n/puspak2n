@@ -25,8 +25,11 @@ const SETTINGS = {
 };
 
 export const COLORS = ['white', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black'];
+export const STYLES = ['dart', 'jet', 'glider', 'shuttle'];
+export const PAPERS = ['plain', 'lined', 'grid'];
+export const PLAIN_LOOK = { color: 'white', style: 'dart', paper: 'plain' };
 
-export function runConfig(world, mission, seed = 1) {
+export function runConfig(world, mission, seed = 1, look = PLAIN_LOOK) {
   const settings = {};
   for (const [name, rule] of Object.entries(SETTINGS)) {
     settings[name] = {
@@ -37,7 +40,8 @@ export function runConfig(world, mission, seed = 1) {
   }
   return {
     settings,
-    colors: COLORS,
+    looks: { color: COLORS, style: STYLES, paper: PAPERS },
+    look: { ...PLAIN_LOOK, ...look },
     throw: {
       speed: {
         min: LIMITS.speed[0], max: LIMITS.speed[1],

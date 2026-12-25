@@ -2,7 +2,7 @@
 
 const KEY = 'flightlab-save-1';
 
-const blank = () => ({ v: 1, pilot: {}, cadet: {}, unlockAll: false, sound: true });
+const blank = () => ({ v: 1, pilot: {}, cadet: {}, unlockAll: false, sound: true, look: { color: 'white', style: 'dart', paper: 'plain' } });
 
 function clean(data) {
   if (!data || typeof data !== 'object' || data.v !== 1) return blank();
@@ -12,6 +12,9 @@ function clean(data) {
     cadet: data.cadet && typeof data.cadet === 'object' ? data.cadet : {},
     unlockAll: !!data.unlockAll,
     sound: data.sound !== false,
+    look: data.look && typeof data.look === 'object'
+      ? { color: String(data.look.color || 'white'), style: String(data.look.style || 'dart'), paper: String(data.look.paper || 'plain') }
+      : { color: 'white', style: 'dart', paper: 'plain' },
   };
 }
 

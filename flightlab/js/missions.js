@@ -41,15 +41,15 @@ export const WORLDS = [
         goals: [{ text: 'Fly the plane.', test: (c) => c.run.flights.length >= 1 }],
         bonus: [
           { text: 'Fly through the ring.', test: throughRing({ x: 10, y: 3, r: 1 }) },
-          { text: 'Paint your plane. Add a new first line: plane.color = "red"', test: (c) => some(c, (f) => f.look && f.look.color !== 'white') },
+          { text: 'Make the plane yours. Add a new first line: plane.style = "jet"', test: (c) => some(c, (f) => f.look && (f.look.style !== 'dart' || f.look.color !== 'white' || f.look.paper !== 'plain')) },
         ],
         hints: [
           'Press the orange Fly button.',
           'To reach the ring the plane needs more speed. Click on the 10, type a bigger number, and fly again.',
-          'Paints to try: red, orange, yellow, green, blue, purple, pink, black. The name goes inside quotes.',
+          'Styles: dart, jet, glider, shuttle. Paper: plain, lined, grid, like plane.paper = "lined". Colors: red, orange, yellow, green, blue, purple, pink, black.',
         ],
         debrief: 'You ran a Python program. throw( ) is a function: a command that does a job. The numbers inside the brackets tell it how to do the job.',
-        solve: [{ code: 'plane.color = "red"\nthrow(speed=16, angle=0)\n' }],
+        solve: [{ code: 'plane.style = "jet"\nplane.paper = "lined"\nthrow(speed=16, angle=0)\n' }],
       },
       {
         id: 'h2',

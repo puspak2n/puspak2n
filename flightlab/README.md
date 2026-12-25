@@ -69,7 +69,9 @@ so the guess has to come from the pattern in the flight log.
 | `js/missions.js`, `js/judge.js` | Pilot missions and scoring. Every mission carries a reference solution. |
 | `js/cadet.js` | Cadet missions and screen. |
 | `js/planes.js`, `js/cards.js` | The plane files (text, checked facts, sketches) and the cards and hangar that show them. |
-| `js/arena.js` | The game stage: scenery, the animated thrower, the follow camera, rings, the angle guide, the guess flag, particles and confetti. |
+| `js/stage3d.js`, `js/stage.js` | The 3D stage (three.js): the room, the kid, folded-paper plane models, rings, chase camera. `stage.js` falls back to the flat stage where 3D is not available. |
+| `js/paperplane.js` | Plane styles (dart, jet, glider, shuttle) and paper (plain, lined, grid), shared by both stages. |
+| `js/arena.js` | The flat (2D) stage: scenery, the animated thrower, the follow camera, rings, the angle guide, the guess flag, particles and confetti. |
 | `js/sfx.js` | Sound effects made with the Web Audio API (no sound files). |
 | `js/blueprint.js` | The plane from above on a one-inch grid. |
 | `js/editor.js` | CodeMirror 6 set up for Python on a tablet (no autocorrect, no curly quotes). |
@@ -81,7 +83,7 @@ so the guess has to come from the pattern in the flight log.
 One sheet of letter paper (8.5 x 11 in, 4.5 g) folded into a delta wing.
 `plane.wingspan` and `plane.length` are in inches; wing area is
 wingspan x length / 2. `throw(speed, angle)` takes feet per second and degrees
-and returns the distance in whole feet. `plane.color = "red"` paints the plane. `plane.nose_clips` and `plane.elevator`
+and returns the distance in whole feet. `plane.style = "jet"`, `plane.paper = "lined"` and `plane.color = "red"` change how the plane looks (not how it flies). `plane.nose_clips` and `plane.elevator`
 exist in the model and are locked until the Backyard world is built.
 
 ## Tests

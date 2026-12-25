@@ -3,7 +3,7 @@
 // reads them aloud. The scene fills the screen, as in Pilot mode.
 
 import { h, icons, speak, feet } from './ui.js';
-import { Arena } from './arena.js';
+import { createStage } from './stage.js';
 import { simulate, ringPass } from './physics.js';
 import * as sfx from './sfx.js';
 import { planeById } from './planes.js';
@@ -51,6 +51,13 @@ export const CADET = [
   },
 ];
 
+const LOOKS = [
+  { style: 'dart', paper: 'plain', color: 'white' }, { style: 'jet', paper: 'lined', color: 'white' },
+  { style: 'jet', paper: 'plain', color: 'red' }, { style: 'glider', paper: 'grid', color: 'white' },
+  { style: 'shuttle', paper: 'plain', color: 'blue' }, { style: 'jet', paper: 'plain', color: 'black' },
+  { style: 'glider', paper: 'plain', color: 'yellow' }, { style: 'dart', paper: 'lined', color: 'green' },
+];
+
 export function flyCadet(mission, speed, angle) {
   return simulate({}, { speed, angle, height: ROOM.launchHeight },
     { length: ROOM.length, ceiling: ROOM.ceiling, obstacles: mission.obstacles || [] }, { precision: 0 });
@@ -92,7 +99,9 @@ export function openCadet(root, id, app) {
     h('div', { class: 'hud-title' },
       h('span', { class: 'eyebrow' }, `Cadet ${index + 1} of ${CADET.length}`),
       h('h1', null, mission.title)),
-    starBox, soundButton);
+    starBox,
+    h('button', { class: 'hud-btn wide', type: 'button', 'aria-label': 'Change my plane', onclick: nextLook }, h('span', { html: icons.plane(22) }), 'Plane'),
+    soundButton);
   const deck = h('section', { class: 'deck cadet-deck' },
     h('div', { class: 'cadet-words' },
       h('button', { class: 'btn sound', type: 'button', 'aria-label': 'Read it to me', onclick: () => speak(`${sayText.textContent} ${resultText.textContent}`) }, h('span', { html: icons.sound(28) })),
@@ -103,10 +112,10 @@ export function openCadet(root, id, app) {
   const screen = h('main', { class: 'game cadet' }, h('div', { class: 'stage-box' }, canvas), hud, deck, sheetLayer);
   root.replaceChildren(screen);
 
-  const arena = new Arena(canvas);
+  const arena = createStage(canvas);
   arena.setScene({
     ...ROOM, mark: mission.mark || null, obstacles: mission.obstacles || [], rings: mission.rings || [],
-    star: mission.star ? { at: mission.star } : null,
+    star: mission.star ? { at: mission.star } : null, look: app.save.look,
   });
   const fit = () => {
     const tall = screen.getBoundingClientRect().height;
@@ -124,6 +133,15 @@ export function openCadet(root, id, app) {
   renderStar();
   renderNext();
   renderSound();
+
+  function nextLook() {
+    if (state.busy) return;
+    const now = LOOKS.findIndex((l) => app.save.look && l.style === app.save.look.style && l.paper === app.save.look.paper && l.color === app.save.look.color);
+    app.save.look = LOOKS[(now + 1) % LOOKS.length];
+    app.persist();
+    arena.clearFlights();
+    arena.set({ look: app.save.look });
+  }
 
   function renderSound() {
     soundButton.replaceChildren(h('span', { html: icons.sound(22) }));
@@ -243,6 +261,7 @@ export function openCadet(root, id, app) {
     arena.beginRun();
     screen.classList.add('flying');
     const flight = flyCadet(mission, state.speed, state.angle);
+    flight.look = app.save.look;
     await arena.play(flight, { rate: 0.45 });
     if (!state.alive) return;
     screen.classList.remove('flying');

@@ -71,12 +71,14 @@ function noise({ start = 0, length = 0.3, gain = 0.2, from = 600, to = 2400, q =
   } catch { /* see above */ }
 }
 
-export const whoosh = () => noise({ length: 0.42, gain: 0.26, from: 500, to: 3200 });
-export const land = () => { noise({ length: 0.16, gain: 0.2, from: 900, to: 260, q: 0.8 }); tone(150, { to: 80, length: 0.12, gain: 0.12, type: 'triangle' }); };
-export const bonk = () => { tone(190, { to: 55, length: 0.26, gain: 0.3, type: 'triangle' }); noise({ length: 0.1, gain: 0.22, from: 300, to: 120, q: 0.6 }); };
-export const ding = () => { tone(988, { length: 0.14, gain: 0.16 }); tone(1480, { start: 0.09, length: 0.3, gain: 0.16 }); };
-export const star = () => { tone(784, { length: 0.12 }); tone(1175, { start: 0.1, length: 0.25 }); };
-export const win = () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { start: i * 0.11, length: 0.3, gain: 0.17, type: 'triangle' }));
-export const oops = () => { tone(330, { to: 262, length: 0.2, gain: 0.12, type: 'triangle' }); tone(247, { to: 196, start: 0.19, length: 0.26, gain: 0.12, type: 'triangle' }); };
-export const tick = () => tone(660, { length: 0.05, gain: 0.08, type: 'square' });
-export const windup = () => tone(220, { to: 440, length: 0.38, gain: 0.07, type: 'sawtooth' });
+// Kept deliberately quiet and few: air and paper sounds, and one soft chime
+// when a mission is won. Nothing beeps on every tap.
+export const whoosh = () => noise({ length: 0.34, gain: 0.1, from: 420, to: 1500, q: 0.7 });
+export const land = () => noise({ length: 0.12, gain: 0.07, from: 520, to: 180, q: 0.6 });
+export const bonk = () => { tone(120, { to: 70, length: 0.16, gain: 0.1, type: 'sine' }); noise({ length: 0.07, gain: 0.06, from: 260, to: 120, q: 0.6 }); };
+export const ding = () => tone(1047, { length: 0.3, gain: 0.045 });
+export const star = () => tone(784, { length: 0.35, gain: 0.045 });
+export const win = () => [523, 659, 784].forEach((f, i) => tone(f, { start: i * 0.13, length: 0.45, gain: 0.05 }));
+export const oops = () => {};
+export const tick = () => {};
+export const windup = () => {};

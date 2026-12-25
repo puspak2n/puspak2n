@@ -7,7 +7,7 @@ import { WORLDS } from './missions.js';
 import { CADET, openCadet } from './cadet.js';
 import { openMission } from './pilot.js';
 import { Python } from './python.js';
-import { Arena } from './arena.js';
+import { createStage } from './stage.js';
 import { simulate } from './physics.js';
 import * as sfx from './sfx.js';
 import { PLANES } from './planes.js';
@@ -118,7 +118,7 @@ function showHome() {
   const screen = h('main', { class: 'game home' }, h('div', { class: 'stage-box' }, canvas), top, bottom);
   root.replaceChildren(screen);
 
-  const arena = new Arena(canvas);
+  const arena = createStage(canvas);
   arena.setScene({ scene: 'hallway', length: 32, ceiling: 8, launchHeight: 4, rings: [{ x: 12, y: 4.4, r: 1 }] });
   arena.follow = false; // the title and buttons sit over the scene, so keep the whole room in view
   arena.quiet = true;   // the demo flies silently
@@ -133,15 +133,16 @@ function showHome() {
   fit();
 
   const demos = [
-    { speed: 20, angle: 5, color: 'white' }, { speed: 14, angle: 0, color: 'red' },
-    { speed: 25, angle: -10, color: 'blue' }, { speed: 18, angle: 45, color: 'yellow' },
+    { speed: 20, angle: 5, look: { style: 'jet', paper: 'lined', color: 'white' } }, { speed: 14, angle: 0, look: { style: 'glider', paper: 'plain', color: 'red' } },
+    { speed: 25, angle: -10, look: { style: 'shuttle', paper: 'plain', color: 'blue' } }, { speed: 18, angle: 45, look: { style: 'dart', paper: 'grid', color: 'white' } },
   ];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   (async () => {
     for (let i = 0; alive; i++) {
       const d = demos[i % demos.length];
       const flight = simulate({}, { speed: d.speed, angle: d.angle, height: 4 }, { length: 32, ceiling: 8 });
-      flight.look = { color: d.color };
+      flight.look = d.look;
+      arena.set({ look: d.look });
       demoCode.textContent = `throw(speed=${d.speed}, angle=${d.angle})`;
       demoResult.textContent = '';
       arena.set({ aim: { speed: d.speed, angle: d.angle } });

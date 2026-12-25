@@ -2,7 +2,7 @@
 // deck sits along the bottom and slides away while the plane is in the air.
 
 import { h, icons, starRow, debounce } from './ui.js';
-import { Arena } from './arena.js';
+import { createStage } from './stage.js';
 import { Blueprint } from './blueprint.js';
 import { createEditor } from './editor.js';
 import { explain } from './errors.js';
@@ -129,12 +129,12 @@ export function openMission(root, id, app) {
     h('div', { class: 'stage-box' }, canvas), hud, blueprintBox, banner, deck, sheetLayer);
   root.replaceChildren(screen);
 
-  const arena = new Arena(canvas);
+  const arena = createStage(canvas);
   arena.setScene({
     scene: world.arena.scene, length: world.arena.length, ceiling: world.arena.ceiling,
     launchHeight: mission.launchHeight ?? world.arena.launchHeight,
     mark: mission.mark || null, obstacles: mission.obstacles || [], rings: mission.rings || [],
-    guessable: true,
+    guessable: true, look: app.save.look,
   });
   arena.onGuess = (ft) => { guessInput.value = String(ft); };
   guessInput.addEventListener('input', () => {
@@ -339,7 +339,7 @@ export function openMission(root, id, app) {
     arena.beginRun();
 
     const events = [];
-    const outcome = await app.python.run(code, runConfig(world, mission, Math.floor(Math.random() * 1e9)), (e) => events.push(e));
+    const outcome = await app.python.run(code, runConfig(world, mission, Math.floor(Math.random() * 1e9), app.save.look), (e) => events.push(e));
     if (!session.alive) return;
 
     const run = { flights: [], stdout: [], vars: outcome.vars || {}, code };
@@ -358,6 +358,8 @@ export function openMission(root, id, app) {
     }
     screen.classList.remove('flying');
     renderLog();
+    const flown = run.flights[run.flights.length - 1];
+    if (flown && flown.look) { app.save.look = flown.look; app.persist(); }
 
     const last = run.flights[run.flights.length - 1];
     if (!outcome.ok) {
