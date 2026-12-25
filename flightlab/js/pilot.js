@@ -11,6 +11,7 @@ import { findMission, nextMission, PLACES, readSetup } from './missions.js';
 import { starsOf } from './store.js';
 import * as sfx from './sfx.js';
 import { planeById } from './planes.js';
+import { coach } from './coach.js';
 import { cardNode } from './cards.js';
 
 const SAID = {
@@ -53,7 +54,7 @@ export function readAim(code) {
     if (named ? named[1] !== 'angle' : i === 0) speed = v === null ? null : v * perUnit; else if (named || i === 1) angle = v;
   });
   if (angle === null || speed === null) return null;
-  return { speed, angle };
+  return perUnit === 5 ? { speed, angle, pull: speed / 5 } : { speed, angle };
 }
 
 export function openMission(root, id, app) {
@@ -442,8 +443,13 @@ export function openMission(root, id, app) {
       renderConsole(run.stdout);
       if (sandbox) {
         const flown = run.flights[run.flights.length - 1];
-        if (flown) showBanner(`${flown.distance} ft`, `${SAID[flown.outcome] || ''} Top height ${flown.maxHeight} ft, ${flown.time.toFixed(1)} s in the air.`);
-        else showBanner('No throw', 'Use throw( ) to fly the plane.');
+        if (flown) {
+          showBanner(`${flown.distance} ft`, `${SAID[flown.outcome] || ''} Top height ${flown.maxHeight} ft, ${flown.time.toFixed(1)} s in the air.`);
+          // The coach tests small changes in the simulator and points at the one that helps most.
+          const tip = coach(flown, config.arena, { allowed: world.unlocked, maxSpeed: config.launcher ? 60 : 30, precision: config.precision });
+          if (tip) consoleBox.append(h('div', { class: 'coach' }, tip.text));
+          consoleBox.hidden = false;
+        } else showBanner('No throw', 'Use throw( ) or launch( ) to fly the plane.');
       } else {
         const verdict = judge(mission, run, earlier, guess);
         session.lastVerdict = verdict;

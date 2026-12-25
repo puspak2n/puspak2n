@@ -154,7 +154,7 @@ export class Stage3D {
   set(part) {
     Object.assign(this.scene, part);
     if (part.look) { this.look = { ...this.look, ...part.look }; this.makePlane(); }
-    if ('aim' in part) this.makeAim();
+    if ('aim' in part) { this.makeAim(); this.makeLauncher(); }
     if ('guess' in part) this.makeGuess();
     if ('hops' in part || 'star' in part) this.makeCounting();
   }
@@ -192,6 +192,7 @@ export class Stage3D {
     this.makePlane();
     this.makeTrails();
     this.makeAim();
+    this.makeLauncher();
     return new Promise((resolve) => {
       this.anim = { stage: 'windup', start: performance.now(), rate, more, resolve };
     });
@@ -639,6 +640,42 @@ export class Stage3D {
     this.dynamic.add(m);
   }
 
+  /** How far the band is pulled right now (inches), or 0 when the plane is thrown by hand. */
+  pullNow() {
+    const winding = this.anim && this.anim.stage === 'windup';
+    const from = winding || (this.anim && this.flight) ? this.flight.launch : this.scene.aim;
+    return from && from.pull ? { pull: from.pull, angle: clamp(from.angle, -45, 80) } : null;
+  }
+
+  /** The rubber-band launcher: a ramp that tilts to the angle, two posts, and the band. */
+  makeLauncher() {
+    const now = this.pullNow();
+    const key = now ? `${now.angle}` : '';
+    if (key === this.launcherKey && (this.launcher || !now)) return;
+    this.launcherKey = key;
+    if (this.launcher) { this.dynamic.remove(this.launcher); this.launcher = null; this.band = null; }
+    if (!now) return;
+    const h = this.scene.launchHeight, a = now.angle * DEG;
+    const g = new THREE.Group();
+    const wood = mat(0xB9814A), dark = mat(0x7A5230);
+    const rail = new THREE.Group();
+    rail.position.set(0.2, h - 0.25, 0);
+    rail.rotation.z = a;
+    rail.add(box(4.2, 0.14, 0.9, wood, -1.9, 0, 0));
+    for (const z of [-0.55, 0.55]) rail.add(box(0.14, 0.9, 0.14, dark, 0.1, 0.4, z));
+    g.add(rail);
+    const foot = h > 4.5 ? h - 4.05 : 0;
+    for (const x of [-2.6, -0.3]) g.add(box(0.16, Math.max(0.4, h - 0.3 - foot + Math.sin(a) * (x + 0.2)), 0.16, dark, x, foot + Math.max(0.4, h - 0.3 - foot + Math.sin(a) * (x + 0.2)) / 2, 0));
+    this.band = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]),
+      new THREE.LineBasicMaterial({ color: 0xE0531C, linewidth: 3 }));
+    g.add(this.band);
+    const tag = label('launcher', { bg: 'rgba(21,40,74,0.8)', tall: 0.45 });
+    tag.position.set(-1.6, foot + 0.5, 1);
+    g.add(tag);
+    this.launcher = g;
+    this.dynamic.add(g);
+  }
+
   makeGuess() {
     if (this.guessMesh) { this.dynamic.remove(this.guessMesh); this.guessMesh = null; }
     const g = this.scene.guess;
@@ -795,7 +832,7 @@ export class Stage3D {
     if (an.stage === 'windup') {
       this.pose = 'windup';
       this.poseT = Math.min(1, el / windTime);
-      if (el >= windTime) { an.stage = 'fly'; an.start = now; this.sound('whoosh'); this.makeAim(); }
+      if (el >= windTime) { an.stage = 'fly'; an.start = now; this.sound(this.flight.launch.pull ? 'twang' : 'whoosh'); this.makeAim(); }
     } else if (an.stage === 'fly') {
       const total = this.flight.path[this.flight.path.length - 1].t;
       this.simTime = Math.min(total, el * an.rate);
@@ -856,7 +893,10 @@ export class Stage3D {
     };
     const blend = (a, b, t) => ({ arm: mix(a.arm, b.arm, t), lean: mix(a.lean, b.lean, t), other: mix(a.other, b.other, t) });
     let p = POSES.hold, hop = 0;
-    if (this.pose === 'windup' && this.anim) {
+    const onLauncher = !!this.pullNow();
+    this.kid.position.x = onLauncher ? -4.1 : -1.0;   // step back from the launcher
+    if (onLauncher && !this.mood) p = this.anim && this.anim.stage === 'fly' ? POSES.cheer : POSES.watch;
+    else if (this.pose === 'windup' && this.anim) {
       const t = this.poseT;
       p = t < 0.68 ? blend(POSES.hold, POSES.back, ease(t / 0.68)) : blend(POSES.back, POSES.release, ease((t - 0.68) / 0.32));
     } else if (this.pose === 'follow' && this.anim) p = blend(POSES.release, POSES.follow, ease(this.poseT));
@@ -873,6 +913,26 @@ export class Stage3D {
     const plane = this.plane;
     const inHand = !this.flight || (this.anim && this.anim.stage === 'windup');
     const L = plane.userData.L;
+    const shot = this.pullNow();
+    if (this.band) {
+      // The band runs from one post, round the tail of the plane, to the other post.
+      const a = (shot ? shot.angle : 0) * DEG, h = this.scene.launchHeight;
+      const post = (z) => new THREE.Vector3(0.2 + Math.cos(a) * 0.1 - Math.sin(a) * 0.55, h - 0.25 + Math.sin(a) * 0.1 + Math.cos(a) * 0.55, z);
+      let back = 0;
+      if (shot && inHand) {
+        const t = this.anim ? this.poseT : 0;
+        // Stretched while waiting; in the last moment it snaps forward.
+        back = shot.pull * 0.13 * (t < 0.75 ? 1 + 0.08 * Math.sin(this.now * 30) * (this.anim ? 1 : 0) : 1 - ease((t - 0.75) / 0.25));
+      }
+      const tail = new THREE.Vector3(0.2 - Math.cos(a) * back, h - 0.1 - Math.sin(a) * back, 0);
+      this.band.geometry.setFromPoints([post(-0.55), tail, post(0.55)]);
+      if (inHand && shot) {
+        plane.position.set(tail.x + Math.cos(a) * L, tail.y + Math.sin(a) * L + 0.12, 0);
+        plane.rotation.set(0, 0, a);
+        this.held = plane.position.clone();
+        return;
+      }
+    }
     if (inHand) {
       const hand = new THREE.Vector3();
       this.armNear.hand.getWorldPosition(hand);

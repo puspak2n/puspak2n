@@ -403,6 +403,9 @@ canvas { display: block; }
 .sheet-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 
 /* ---- the Playground ------------------------------------------------------------ */
+.console .coach { margin: 2px 0; padding: 6px 10px; border-left: 4px solid #7FD0FF; border-radius: 4px; background: rgba(127, 208, 255, 0.14); font: 400 16px/1.35 var(--font-body); color: #F2F6FC; }
+.game.sandbox .side-cards .goals-card { flex: 1 1 0; max-height: none; }
+.game.sandbox .side-cards .log-card { flex: 0 0 92px; }
 .game.sandbox .hud-stars { display: none; }
 .game.sandbox .goals-card { flex: 1 1 auto; max-height: none; }
 .game.sandbox .log-card { flex: 0 0 96px; }

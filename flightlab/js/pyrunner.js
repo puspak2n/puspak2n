@@ -134,7 +134,7 @@ def launch(pull=6, angle=0):
     if _throws[0] >= _cfg['maxThrows']:
         raise FlightLabError('too-many-throws|' + str(_cfg['maxThrows']))
     _throws[0] += 1
-    return _fl.fly(pull * 5, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper)
+    return _fl.fly(pull * 5, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper, pull)
 
 def _no_input(*args):
     raise FlightLabError('no-input')
@@ -177,7 +177,7 @@ export async function createRunner() {
 
   mp.registerJsModule('_fl', {
     config: () => JSON.stringify(cfg),
-    fly: (speed, angle, wingspan, length, noseClips, elevator, color, style, paper) => {
+    fly: (speed, angle, wingspan, length, noseClips, elevator, color, style, paper, pull) => {
       throwCount += 1;
       const result = simulate(
         { wingspan, length, noseClips, elevator, style: style || 'dart' },
@@ -186,6 +186,7 @@ export async function createRunner() {
         { wobble: cfg.wobble, seed: (cfg.seed + throwCount * 7919) >>> 0, precision: cfg.precision },
       );
       result.look = { color: color || 'white', style: style || 'dart', paper: paper || 'plain' };
+      if (pull) result.launch.pull = pull;   // fired from the launcher, not thrown
       emit({ type: 'flight', result });
       return result.distance;
     },

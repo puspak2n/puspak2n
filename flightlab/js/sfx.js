@@ -82,3 +82,5 @@ export const win = () => [523, 659, 784].forEach((f, i) => tone(f, { start: i * 
 export const oops = () => {};
 export const tick = () => {};
 export const windup = () => {};
+// The rubber band letting go: a quick low twang.
+export const twang = () => { tone(180, { to: 70, length: 0.22, gain: 0.09, type: 'triangle' }); noise({ length: 0.2, gain: 0.08, from: 700, to: 2200, q: 0.8 }); };
