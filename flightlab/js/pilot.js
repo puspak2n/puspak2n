@@ -36,7 +36,9 @@ const NOTE = {
  */
 export function readAim(code) {
   const text = code.replace(/#.*$/gm, '');
-  const calls = [...text.matchAll(/throw\s*\(([^()]*)\)/g)];
+  const calls = [...text.matchAll(/(?:throw|launch)\s*\(([^()]*)\)/g)];
+  const lastCall = calls.length ? calls[calls.length - 1][0] : '';
+  const perUnit = lastCall.startsWith('launch') ? 5 : 1;   // the launcher gives 5 ft/s for each inch of pull
   if (!calls.length) return null;
   const value = (word) => {
     if (/^-?\d+(\.\d+)?$/.test(word)) return Number(word);
@@ -46,9 +48,9 @@ export function readAim(code) {
   };
   let speed = 10, angle = 0;
   calls[calls.length - 1][1].split(',').map((a) => a.trim()).filter(Boolean).forEach((arg, i) => {
-    const named = /^(speed|angle)\s*=\s*(.+)$/.exec(arg);
+    const named = /^(speed|pull|angle)\s*=\s*(.+)$/.exec(arg);
     const v = value(named ? named[2].trim() : arg);
-    if (named ? named[1] === 'speed' : i === 0) speed = v; else if (named || i === 1) angle = v;
+    if (named ? named[1] !== 'angle' : i === 0) speed = v === null ? null : v * perUnit; else if (named || i === 1) angle = v;
   });
   if (angle === null || speed === null) return null;
   return { speed, angle };
@@ -66,7 +68,7 @@ export function openMission(root, id, app) {
   const sandboxWorld = (code) => {
     setup = readSetup(code);
     if (!openPlaces.includes(setup.place)) setup.place = 'hallway';
-    if (setup.place !== 'backyard' || !(Math.abs(setup.wind) <= 7)) setup.wind = 0;
+    if (!['backyard', 'football'].includes(setup.place) || !(Math.abs(setup.wind) <= 7)) setup.wind = 0;
     if (!openPlaces.includes('gym') || !(setup.height >= 4 && setup.height <= 12)) setup.height = 4;
     const spot = PLACES[setup.place];
     return {
@@ -249,7 +251,7 @@ export function openMission(root, id, app) {
     hintButton.hidden = true;
     const gym = openPlaces.includes('gym'), yard = openPlaces.includes('backyard');
     const rows = [
-      ['place("hallway")', `places: ${['hallway', gym ? 'gym' : null, yard ? 'backyard' : null].filter(Boolean).join(', ')}`, true],
+      ['place("hallway")', `places: ${['hallway', gym ? 'gym' : null, yard ? 'backyard' : null, yard ? 'football' : null].filter(Boolean).join(', ')}`, true],
       ['plane.style = "jet"', 'dart, jet, glider, shuttle', true],
       ['plane.paper = "lined"', 'plain, lined, grid', true],
       ['plane.color = "red"', 'white, red, orange, yellow, green, blue, purple, pink, black', true],
@@ -259,7 +261,8 @@ export function openMission(root, id, app) {
       ['height(10)', 'throw from 4 to 12 feet up', gym, 'Gym'],
       ['plane.nose_clips = 1', '0 to 5 clips', yard, 'Backyard'],
       ['plane.elevator = 3', '-10 to 20 degrees', yard, 'Backyard'],
-      ['wind(5)', '0 to 7 against you, -7 behind you (backyard only)', yard, 'Backyard'],
+      ['wind(5)', '0 to 7 against you, -7 behind you (outdoors only)', yard, 'Backyard'],
+      ['launch(pull=8, angle=10)', 'rubber-band launcher: pull 1 to 12 inches, 5 ft/s for each inch', yard, 'Backyard'],
     ];
     goalList.replaceChildren(...rows.map(([code, note, open, need]) => h('li', { class: open ? 'sheet-row' : 'sheet-row locked' },
       h('code', null, code), h('span', null, open ? note : `opens when you finish the ${need}`))));
@@ -399,7 +402,10 @@ export function openMission(root, id, app) {
     const events = [];
     if (sandbox) { world = sandboxWorld(code); sceneKey = ''; }
     const config = runConfig(world, { ...mission, wind: windNow() }, Math.floor(Math.random() * 1e9), app.save.look);
-    if (sandbox) config.sandbox = { all: Object.keys(PLACES), open: openPlaces, place: setup.place };
+    if (sandbox) {
+      config.sandbox = { all: Object.keys(PLACES), open: openPlaces, place: setup.place };
+      config.launcher = openPlaces.includes('backyard');
+    }
     const outcome = await app.python.run(code, config, (e) => events.push(e));
     if (!session.alive) return;
 

@@ -101,7 +101,7 @@ def wind(speed=0):
         raise FlightLabError('not-a-number|wind|' + _show(speed))
     if 'backyard' not in box['open']:
         raise FlightLabError('locked-place|backyard')
-    if box['place'] != 'backyard':
+    if box['place'] not in ('backyard', 'football'):
         raise FlightLabError('wind-indoors')
     if speed > 7:
         raise FlightLabError('too-high|wind|' + str(speed) + '|A paper plane cannot fly in wind stronger than 7.')
@@ -121,6 +121,21 @@ def height(feet=4):
     if feet < 4:
         raise FlightLabError('too-low|height|' + str(feet) + '|Your hand is 4 feet up when you stand on the ground.')
 
+def launch(pull=6, angle=0):
+    if not _cfg.get('launcher'):
+        raise FlightLabError('locked-launcher')
+    if not _is_number(pull):
+        raise FlightLabError('not-a-number|pull|' + _show(pull))
+    if pull > 12:
+        raise FlightLabError('too-high|pull|' + str(pull) + '|The rubber band stretches 12 inches at most.')
+    if pull < 1:
+        raise FlightLabError('too-low|pull|' + str(pull) + '|Pull the band back at least 1 inch.')
+    _check_throw('angle', angle)
+    if _throws[0] >= _cfg['maxThrows']:
+        raise FlightLabError('too-many-throws|' + str(_cfg['maxThrows']))
+    _throws[0] += 1
+    return _fl.fly(pull * 5, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper)
+
 def _no_input(*args):
     raise FlightLabError('no-input')
 
@@ -128,12 +143,12 @@ def _simple(v):
     return isinstance(v, (int, float, str, bool))
 
 def _run(src):
-    g = {'plane': plane, 'throw': throw, 'input': _no_input, 'place': place, 'wind': wind, 'height': height, '__name__': '__main__'}
+    g = {'plane': plane, 'throw': throw, 'input': _no_input, 'place': place, 'wind': wind, 'height': height, 'launch': launch, '__name__': '__main__'}
     exec(compile(src, 'main.py', 'exec'), g)
     keep = {}
     for k in g:
         v = g[k]
-        if k[0] == '_' or k in ('input', 'place', 'wind', 'height'):
+        if k[0] == '_' or k in ('input', 'place', 'wind', 'height', 'launch'):
             continue
         if _simple(v):
             keep[k] = v

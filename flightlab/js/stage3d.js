@@ -243,7 +243,9 @@ export class Stage3D {
     this.leftFt = s.launchHeight - 3.6 > 0.5 ? 5.5 : 4;
     this.room.clear();
     const gym = s.scene === 'gym';
-    const yard = s.scene === 'yard';
+    const field = s.scene === 'field';
+    const yard = s.scene === 'yard' || field;
+    this.outdoor = yard;
     this.topFt = yard ? 15 : s.ceiling;   // how much height the camera frames
     this.three.background = new THREE.Color(yard ? '#9FD3F5' : INK);
     const x0 = -this.leftFt - (yard ? 30 : 3), x1 = s.length + (yard ? 30 : 0.9), wide = x1 - x0, cx = (x0 + x1) / 2, deep = FRONT - BACK;
@@ -256,7 +258,16 @@ export class Stage3D {
       const X = (ft) => (ft - x0) * pxFt, Z = (ft) => (ft - BACK) * pxFt;
       g.fillStyle = yard ? '#7CC168' : gym ? '#E0B877' : '#E9DCC3';
       g.fillRect(0, 0, W, H);
-      if (yard) { g.fillStyle = 'rgba(60, 140, 60, 0.35)'; for (let x = 0; x < W; x += pxFt * 4) g.fillRect(x, 0, pxFt * 2, H); }
+      if (yard && !field) { g.fillStyle = 'rgba(60, 140, 60, 0.35)'; for (let x = 0; x < W; x += pxFt * 4) g.fillRect(x, 0, pxFt * 2, H); }
+      if (field) {
+        // End zones, a white line every 5 yards, and the yard numbers, as on a real field.
+        g.fillStyle = '#2F6FCE'; g.fillRect(X(0), 0, 30 * pxFt, H); g.fillRect(X(330), 0, 30 * pxFt, H);
+        g.fillStyle = 'rgba(60, 140, 60, 0.35)'; for (let x = 30; x < 330; x += 30) g.fillRect(X(x), 0, 15 * pxFt, H);
+        g.fillStyle = '#FFFFFF';
+        for (let x = 30; x <= 330; x += 15) g.fillRect(X(x) - 2, 0, 4, H);
+        g.font = `700 ${Math.round(pxFt * 9)}px Bungee, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        for (let yd = 10; yd <= 90; yd += 10) g.fillText(String(yd <= 50 ? yd : 100 - yd), X(30 + yd * 3), Z(-2.5));
+      }
       g.strokeStyle = gym ? 'rgba(130, 84, 26, 0.28)' : 'rgba(120, 100, 70, 0.3)';
       g.lineWidth = 2;
       if (yard) { /* mown stripes only */ } else if (gym) { for (let z = BACK; z < FRONT; z += 0.5) { g.beginPath(); g.moveTo(0, Z(z)); g.lineTo(W, Z(z)); g.stroke(); } }
@@ -275,12 +286,12 @@ export class Stage3D {
         g.fillStyle = INK;
         for (let i = 0; i <= s.length; i++) { const big = i % 5 === 0; g.fillRect(X(i) - (big ? 3 : 1.5), t0, big ? 6 : 3, big ? th : th * 0.45); }
       }
-      const every = s.cadet || pxFt > 70 ? 1 : 5;
+      const every = s.length > 200 ? 30 : s.cadet || pxFt > 70 ? 1 : 5;
       g.fillStyle = INK;
       for (let i = 0; i <= s.length; i += every) {
         const big = i % 5 === 0 || s.cadet;
         g.globalAlpha = big ? 1 : 0.6;
-        g.font = `700 ${Math.round(pxFt * (s.cadet ? 0.7 : i % 5 === 0 ? 1.25 : 0.5))}px Andika, sans-serif`;
+        g.font = `700 ${Math.round(pxFt * (s.length > 200 ? 5 : s.cadet ? 0.7 : i % 5 === 0 ? 1.25 : 0.5))}px Andika, sans-serif`;
         g.fillText(String(i), X(i), t0 + th + 6);
       }
       g.globalAlpha = 1;
@@ -424,7 +435,7 @@ export class Stage3D {
       const zone = new THREE.Mesh(new THREE.PlaneGeometry(s.length - m.from, 5), new THREE.MeshBasicMaterial({ color: 0x1B8A5A, transparent: true, opacity: 0.32 }));
       zone.rotation.x = -Math.PI / 2;
       zone.position.set((m.from + s.length) / 2, 0.03, -1.6);
-      if (s.scene === 'yard') zone.material.color.setHex(0xFFF27A);
+      if (this.outdoor) zone.material.color.setHex(0xFFF27A);
       this.props.add(zone);
       this.zone = zone;
       const poleH = 3;
@@ -717,7 +728,7 @@ export class Stage3D {
     const tanV = Math.tan((this.camera.fov / 2) * DEG);
     if (!follow) {
       // Outdoors the range is long, so frame as far as the last landing (at least 45 ft).
-      const far = s.scene === 'yard' ? clamp(Math.max(45, ...[this.flight, ...this.runFlights].filter(Boolean).map((f) => f.distance + 8), (s.mark ? s.mark.from : 0) + 10), 45, s.length) : s.length;
+      const far = this.outdoor ? clamp(Math.max(45, ...[this.flight, ...this.runFlights].filter(Boolean).map((f) => f.distance + 8), (s.mark ? s.mark.from : 0) + 10), 45, s.length) : s.length;
       const span = this.leftFt + far + 1.2, tall = this.topFt + 1.6;
       const dist = Math.max(span / 2 / (tanV * aspect), tall / 2 / tanV) * 1.04 + 2;
       const cx = (far + 0.6 - this.leftFt) / 2;

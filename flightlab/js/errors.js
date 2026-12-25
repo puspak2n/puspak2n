@@ -138,11 +138,13 @@ function explainLab(code, parts) {
     case 'playground-only':
       return `${parts[0]}( ) only works in the Playground.`;
     case 'unknown-place':
-      return `There is no place called ${parts[0]}. The places are hallway, gym and backyard.`;
+      return `There is no place called ${parts[0]}. The places are hallway, gym, backyard and football.`;
     case 'locked-place':
       return `The ${parts[0]} part of the Playground is still locked. Finish the ${parts[0][0].toUpperCase() + parts[0].slice(1)} world to open it.`;
+    case 'locked-launcher':
+      return 'The launcher is still locked. Finish the Backyard world to open it in the Playground.';
     case 'wind-indoors':
-      return 'There is no wind indoors. Use place("backyard") first, then wind( ).';
+      return 'There is no wind indoors. Use place("backyard") or place("football") first, then wind( ).';
     case 'locked-setting':
       return `plane.${parts[0]} is still locked. You will unlock it in a later world.`;
     case 'not-a-number':

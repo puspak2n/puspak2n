@@ -485,6 +485,8 @@ export const PLACES = {
   hallway: { scene: 'hallway', length: 32, ceiling: 8, needs: 'hallway' },
   gym: { scene: 'gym', length: 70, ceiling: 22, needs: 'gym' },
   backyard: { scene: 'yard', length: 120, ceiling: 60, needs: 'backyard' },
+  // A real football field: 100 yards between the goal lines, plus two 10-yard end zones.
+  football: { scene: 'field', length: 360, ceiling: 90, needs: 'backyard' },
 };
 export const PLAYGROUND = {
   key: 'playground',

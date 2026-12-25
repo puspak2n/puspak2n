@@ -43,3 +43,23 @@ test('locks and limits explain themselves', async () => {
   assert.match((await fly('place("backyard")\nwind(9)', ['hallway', 'gym', 'backyard'], 'backyard')).told, /wind = 9 is too big.*stronger than 7/);
   assert.match((await fly('plane.wingspan = 6', ['hallway'])).told, /still locked/);
 });
+
+test('the launcher: more pull, more speed, and it opens with the Backyard', async () => {
+  const all = ['hallway', 'gym', 'backyard'];
+  const run = async (code, launcher) => {
+    const r = await createRunner();
+    const cfg = runConfig(world('football', ['wingspan', 'length', 'nose_clips', 'elevator']), {});
+    cfg.sandbox = { all: Object.keys(PLACES), open: all, place: 'football' };
+    cfg.launcher = launcher;
+    const flights = [];
+    const outcome = r(code, cfg, (e) => { if (e.type === 'flight') flights.push(e.result); });
+    return { outcome, flights, told: outcome.ok ? null : explain(outcome.error, code).text };
+  };
+  const a = await run('plane.elevator = 1\nplane.nose_clips = 1\nlaunch(pull=6, angle=5)', true);
+  const b = await run('plane.elevator = 1\nplane.nose_clips = 1\nlaunch(pull=12, angle=5)', true);
+  assert.equal(b.outcome.ok, true, b.told);
+  assert.equal(b.flights[0].launch.speed, 60);
+  assert.ok(b.flights[0].distance > a.flights[0].distance, `${a.flights[0].distance} then ${b.flights[0].distance}`);
+  assert.match((await run('launch(pull=20)', true)).told, /pull = 20 is too big/);
+  assert.match((await run('launch(pull=8)', false)).told, /launcher is still locked/);
+});
