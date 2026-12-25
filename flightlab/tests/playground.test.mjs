@@ -63,3 +63,14 @@ test('the launcher: more pull, more speed, and it opens with the Backyard', asyn
   assert.match((await run('launch(pull=20)', true)).told, /pull = 20 is too big/);
   assert.match((await run('launch(pull=8)', false)).told, /launcher is still locked/);
 });
+
+test('a throw still works when the settings list is from an older copy of the game', async () => {
+  const run = await createRunner();
+  const cfg = runConfig(world('hallway', []), {});
+  delete cfg.settings.motor;
+  delete cfg.settings.battery;
+  const flights = [];
+  const outcome = run('d = throw(speed=12, angle=0)\nprint(d)', cfg, (e) => { if (e.type === 'flight') flights.push(e.result); });
+  assert.equal(outcome.ok, true, JSON.stringify(outcome.error));
+  assert.equal(flights.length, 1);
+});

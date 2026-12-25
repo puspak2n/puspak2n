@@ -68,6 +68,11 @@ _cfg = json.loads(_fl.config())
 plane = Plane(_cfg['settings'])
 _throws = [0]
 
+def _part(name, fallback):
+    # A setting this copy of the game may not know yet (when a device has
+    # mixed old and new files): fly without it rather than stop the pilot.
+    return getattr(plane, name) if name in plane._settings else fallback
+
 def _check_throw(name, value):
     rule = _cfg['throw'][name]
     if not _is_number(value):
@@ -83,7 +88,7 @@ def throw(speed=10, angle=0):
     if _throws[0] >= _cfg['maxThrows']:
         raise FlightLabError('too-many-throws|' + str(_cfg['maxThrows']))
     _throws[0] += 1
-    return _fl.fly(speed, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper, 0, plane.motor, plane.battery)
+    return _fl.fly(speed, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper, 0, _part('motor', 0), _part('battery', 1))
 
 def place(name):
     box = _cfg.get('sandbox')
@@ -139,7 +144,7 @@ def launch(pull=6, angle=0):
     if _throws[0] >= _cfg['maxThrows']:
         raise FlightLabError('too-many-throws|' + str(_cfg['maxThrows']))
     _throws[0] += 1
-    return _fl.fly(pull * 5, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper, pull, plane.motor, plane.battery)
+    return _fl.fly(pull * 5, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper, pull, _part('motor', 0), _part('battery', 1))
 
 def _no_input(*args):
     raise FlightLabError('no-input')
