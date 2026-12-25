@@ -554,6 +554,15 @@ export class Stage3D {
     }
     flat(shape.keel, (u, w) => [u * L, w * L, 0], under, () => [0.5, 0.5]);
     for (const f of shape.fins) flat(f.shape, (u, w) => [u * L, w * L + Math.abs(f.at) * half * DIHEDRAL, f.at * half], top, (u, w) => [u + 0.5, 0.5 + w]);
+    if (design.motor > 0) {
+      const prop = new THREE.Group();
+      prop.add(box(0.05, L * 0.34, 0.07, mat(0x2B3345), 0, 0, 0, false));
+      prop.add(box(0.05, 0.07, L * 0.34, mat(0x2B3345), 0, 0, 0, false));
+      prop.position.set(0.52 * L, 0, 0);
+      group.add(prop);
+      group.add(box(0.18 * L, 0.07 * L, 0.07 * L, mat(0xE0531C), 0.4 * L, -0.03 * L, 0, false));
+      this.prop = prop;
+    } else this.prop = null;
     // The model is built around its middle; move it so its nose is the origin (the point that gets measured).
     const holder = new THREE.Group();
     group.position.x = -0.5 * L;
@@ -944,6 +953,7 @@ export class Stage3D {
       this.held = plane.position.clone();
       return;
     }
+    if (this.prop) this.prop.rotation.x += this.flight && !this.done && this.simTime < (this.flight.burn || 0) ? 0.9 : 0;
     const at = this.sampleAt(this.simTime);
     const landed = this.done && !this.flight.landedOn;
     let px = landed ? this.flight.distance : at.x, py = at.y;

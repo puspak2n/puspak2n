@@ -3,7 +3,7 @@
 // proper names too.
 
 const WORDS = ['throw', 'plane', 'print', 'speed', 'angle', 'range', 'round', 'for', 'if', 'else', 'while', 'def', 'return', 'True', 'False', 'in'];
-const SETTINGS = ['wingspan', 'length', 'color', 'style', 'paper', 'nose_clips', 'elevator'];
+const SETTINGS = ['wingspan', 'length', 'color', 'style', 'paper', 'nose_clips', 'elevator', 'motor', 'battery'];
 const COLORS = ['white', 'red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black'];
 const OPS = { __add__: '+', __sub__: '-', __mul__: '*', __truediv__: '/', __floordiv__: '//', __mod__: '%', __lt__: '<', __gt__: '>', __le__: '<=', __ge__: '>=' };
 const KINDS = { str: 'text', int: 'a number', float: 'a number', NoneType: 'nothing', list: 'a list', bool: 'True or False', function: 'a function' };

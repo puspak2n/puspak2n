@@ -75,7 +75,7 @@ export function openMission(root, id, app) {
     return {
       ...found.world,
       arena: { scene: spot.scene, length: spot.length, ceiling: spot.ceiling, launchHeight: setup.height },
-      unlocked: [...(openPlaces.includes('gym') ? ['wingspan', 'length'] : []), ...(openPlaces.includes('backyard') ? ['nose_clips', 'elevator'] : [])],
+      unlocked: [...(openPlaces.includes('gym') ? ['wingspan', 'length'] : []), ...(openPlaces.includes('backyard') ? ['nose_clips', 'elevator'] : []), ...(app.worldDone('airfield') ? ['motor', 'battery'] : [])],
     };
   };
   const savedCode = (app.save.pilot[id] && app.save.pilot[id].code) || mission.starter;
@@ -263,6 +263,8 @@ export function openMission(root, id, app) {
       ['plane.nose_clips = 1', '0 to 5 clips', yard, 'Backyard'],
       ['plane.elevator = 3', '-10 to 20 degrees', yard, 'Backyard'],
       ['wind(5)', '0 to 7 against you, -7 behind you (outdoors only)', yard, 'Backyard'],
+      ['plane.motor = 2', 'power 0 to 5', app.worldDone('airfield'), 'Airfield'],
+      ['plane.battery = 3', '1 to 6 cells; runs for battery × 4 ÷ motor seconds', app.worldDone('airfield'), 'Airfield'],
       ['launch(pull=8, angle=10)', 'rubber-band launcher: pull 1 to 12 inches, 5 ft/s for each inch', yard, 'Backyard'],
     ];
     goalList.replaceChildren(...rows.map(([code, note, open, need]) => h('li', { class: open ? 'sheet-row' : 'sheet-row locked' },
@@ -480,7 +482,7 @@ export function openMission(root, id, app) {
 
     const last = run.flights[run.flights.length - 1];
     if (last) {
-      let note = `${SAID[last.outcome] || ''} Top height ${last.maxHeight} ft, ${last.time.toFixed(1)} s in the air.`;
+      let note = `${SAID[last.outcome] || ''} Top height ${last.maxHeight} ft, ${last.time.toFixed(1)} s in the air.${last.burn ? ` Motor ran ${Math.min(last.burn, last.time).toFixed(1)} s.` : ''}`;
       if (guess !== null) {
         const off = Math.round(Math.abs(guess - last.distance) * 10) / 10;
         note += off === 0 ? ` You guessed it exactly!` : ` You guessed ${guess}. Off by ${off}.`;

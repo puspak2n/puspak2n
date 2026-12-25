@@ -211,6 +211,46 @@ export const PLANES = [
     fact: ['Engine', 'one cyclist'],
     short: 'A man pedalled this plane across the sea.',
   },
+  {
+    id: 'bleriot', art: 'spirit',
+    name: 'Blériot XI',
+    tag: 'First across the Channel',
+    story: 'On July 25, 1909, Louis Blériot flew this small plane from France to England across the English Channel, about 22 miles, in about 37 minutes. Its engine had only about 25 horsepower and tended to overheat. He had no compass, and for part of the way he could not see land at all.',
+    fact: ['Engine', 'about 25 horsepower'],
+    short: 'This little plane flew across the sea in 1909.',
+  },
+  {
+    id: 'solar', art: 'sailplane',
+    name: 'Solar Impulse 2',
+    tag: 'Around the world on sunlight',
+    story: 'Solar Impulse 2 flew around the world in 2015 and 2016 without a drop of fuel. Solar cells on its huge wings ran the motors by day and filled the batteries, and the batteries kept it flying all night. Its wings were wider than a jumbo jet’s, but it weighed about as much as a car.',
+    fact: ['Fuel used', 'none'],
+    short: 'This plane flies on sunlight.',
+  },
+  {
+    id: 'a380', art: 'spirit',
+    name: 'Airbus A380',
+    tag: 'The biggest airliner',
+    story: 'The A380 is the largest passenger airliner ever built, with two full decks. Fully loaded it can weigh more than a million pounds, and it still flies, because its wings are huge and its four engines are powerful. Before every flight the crew work out the weight and where it sits, then trim the plane to match.',
+    fact: ['Loaded weight', 'more than 1,000,000 pounds'],
+    short: 'This is the biggest airliner. It has two floors.',
+  },
+  {
+    id: 'ingenuity', art: 'wright',
+    name: 'Ingenuity',
+    tag: 'The first flight on another planet',
+    story: 'On April 19, 2021, a small helicopter named Ingenuity lifted off from the surface of Mars and hovered for 39 seconds. It was the first powered flight on another planet. Nobody could steer it from Earth, because radio signals take minutes to get there. Its own computer flew it, checking and correcting many times a second.',
+    fact: ['First flight', '39 seconds, on Mars'],
+    short: 'This little helicopter flew on Mars.',
+  },
+  {
+    id: 'vega', art: 'spirit',
+    name: 'Lockheed Vega',
+    tag: 'Amelia Earhart, alone across the Atlantic',
+    story: 'In May 1932 Amelia Earhart flew a red Lockheed Vega alone across the Atlantic Ocean, from Newfoundland to Northern Ireland, in about 15 hours. She was the first woman to do it. She flew through storms and ice, with a leaking fuel gauge and flames coming from a cracked exhaust pipe.',
+    fact: ['Time in the air', 'about 15 hours'],
+    short: 'Amelia Earhart flew this red plane across the ocean.',
+  },
 ];
 
 export const planeById = (id) => PLANES.find((p) => p.id === id) || null;

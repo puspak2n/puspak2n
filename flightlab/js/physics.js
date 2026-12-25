@@ -25,9 +25,21 @@ export const LIMITS = {
   angle: [-45, 80],
   noseClips: [0, 5],
   elevator: [-10, 20],
+  motor: [0, 5],
+  battery: [1, 6],
 };
 
-export const DEFAULT_DESIGN = { wingspan: 4, length: 11, noseClips: 0, elevator: 5, style: 'dart' };
+// The motor: a tiny electric fan on the nose.
+export const MOTOR = {
+  thrustN: 0.016,     // push for each step of power, in newtons (the bare paper plane weighs 0.044 N)
+  massG: 1,           // the motor itself
+  cellG: 0.5,         // each battery cell
+  cellSeconds: 4,     // one cell runs power 1 for this long
+};
+/** How long the battery lasts: more cells run longer, more power drains them faster. */
+export const burnSeconds = (motor, battery) => (motor > 0 ? (battery * MOTOR.cellSeconds) / motor : 0);
+
+export const DEFAULT_DESIGN = { wingspan: 4, length: 11, noseClips: 0, elevator: 5, style: 'dart', motor: 0, battery: 1 };
 
 // How each fold changes the flying, compared with the plain dart:
 //   area  - how much of the paper ends up as wing
@@ -56,12 +68,14 @@ export function buildPlane(designIn = {}) {
   const S = 0.5 * b * L * fold.area;
   const AR = ((b * b) / (0.5 * b * L)) * fold.span;
   const paper = SHEET.massG / 1000;
-  const clips = (d.noseClips * CLIP_MASS_G) / 1000;
-  const mass = paper + clips;
+  // The motor and its battery ride up front with the clips.
+  const power = d.motor > 0 ? (MOTOR.massG + d.battery * MOTOR.cellG) / 1000 : 0;
+  const clips = (d.noseClips * CLIP_MASS_G) / 1000 + power * 0.5;
+  const mass = paper + clips + power * 0.5;
 
   // Balance point (centre of gravity) as a fraction of the length from the
   // nose. Folding puts most of the paper up front; clips pull it further.
-  const xcg = (paper * 0.40 + clips * 0.06) / mass;
+  const xcg = (paper * 0.40 + clips * 0.06 + power * 0.5 * 0.40) / mass;
   const xac = fold.back; // where the wing's lift acts
 
   const CLa = (2 * Math.PI * AR) / (2 + Math.sqrt(4 + AR * AR)); // Helmbold
@@ -77,6 +91,8 @@ export function buildPlane(designIn = {}) {
     cm0: 0.005 * d.elevator,       // nose-up push from the bent-up back edge
     cq: 0.035 + 0.03 * CLa,        // pitch damping
     layers: (SHEET.widthIn * SHEET.lengthIn) / wingAreaIn2(d),
+    thrust: d.motor * MOTOR.thrustN,
+    burn: burnSeconds(d.motor, d.battery),
   };
 }
 
@@ -166,7 +182,7 @@ export function simulate(design, launch, arena = {}, opts = {}) {
   });
   record();
 
-  for (let i = 1; i < 600 * 40 && !end; i++) {
+  for (let i = 1; i < 600 * 90 && !end; i++) {
     const ax = vx - wind;
     const V = Math.max(Math.hypot(ax, vy), 1e-6);
     const gamma = Math.atan2(vy, ax);
@@ -189,6 +205,7 @@ export function simulate(design, launch, arena = {}, opts = {}) {
         + qd * plane.S * plane.L * plane.cm0 * (1 - 0.5 * c.stall)
         - plane.cq * RHO * V * plane.S * plane.L * plane.L * q;
       if (c.stall > 0.5 && t > 0.08) stallTime += dt;
+      if (t < plane.burn) { fx += plane.thrust * Math.cos(th); fy += plane.thrust * Math.sin(th); }  // the fan pushes along the nose
     }
     vx += (fx / plane.mass) * dt;
     vy += (fy / plane.mass - G) * dt;
@@ -266,6 +283,7 @@ export function simulate(design, launch, arena = {}, opts = {}) {
     thrown: { speed, angle },
     design: plane.design,
     area: wingAreaIn2(plane.design),
+    burn: Math.round(plane.burn * 10) / 10,
   };
 }
 

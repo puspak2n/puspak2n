@@ -26,6 +26,12 @@ const KNOBS = [
   { key: 'elevator', step: 2, code: (v) => `plane.elevator = ${v}`, kind: 'design', min: LIMITS.elevator[0], max: LIMITS.elevator[1],
     up: 'Bending the back edge up lifts the nose, so a slow plane does not dive.',
     down: 'Less up-bend stops a fast plane from ballooning upward.' },
+  { key: 'motor', step: 1, code: (v) => `plane.motor = ${v}`, kind: 'design', min: LIMITS.motor[0], max: LIMITS.motor[1],
+    up: 'More power pushes harder, so it climbs and keeps its speed.',
+    down: 'Too much power makes it rear up and stall, and drains the battery faster.' },
+  { key: 'battery', step: 1, code: (v) => `plane.battery = ${v}`, kind: 'design', min: LIMITS.battery[0], max: LIMITS.battery[1],
+    up: 'More cells keep the motor running longer.',
+    down: 'Every cell is weight the wings have to carry.' },
 ];
 
 /**

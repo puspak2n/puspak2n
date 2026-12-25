@@ -17,6 +17,16 @@ const SETTINGS = {
     tooHigh: 'The nose can hold 5 paper clips at most.',
     tooLow: 'You cannot have fewer than 0 paper clips.',
   },
+  motor: {
+    key: 'motor', min: LIMITS.motor[0], max: LIMITS.motor[1],
+    tooHigh: 'The motor has 5 power steps at most.',
+    tooLow: 'Motor power cannot be less than 0. Use 0 for no motor.',
+  },
+  battery: {
+    key: 'battery', min: LIMITS.battery[0], max: LIMITS.battery[1],
+    tooHigh: 'The plane can carry 6 battery cells at most.',
+    tooLow: 'The motor needs at least 1 battery cell.',
+  },
   elevator: {
     key: 'elevator', min: LIMITS.elevator[0], max: LIMITS.elevator[1],
     tooHigh: 'The back edge can bend up 20 degrees at most.',
@@ -72,7 +82,7 @@ export function runConfig(world, mission, seed = 1, look = PLAIN_LOOK) {
 /** A throw's identity, used to tell a new throw from a repeat. */
 export function signature(flight) {
   const d = flight.design;
-  return [d.style, d.wingspan, d.length, d.noseClips, d.elevator, flight.launch.speed, flight.launch.angle, flight.launch.height].join('/');
+  return [d.style, d.wingspan, d.length, d.noseClips, d.elevator, d.motor, d.battery, flight.launch.speed, flight.launch.angle, flight.launch.height].join('/');
 }
 
 /** Numbers that appear in printed output, e.g. "It flew 21 feet" gives [21]. */

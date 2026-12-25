@@ -80,7 +80,7 @@ def throw(speed=10, angle=0):
     if _throws[0] >= _cfg['maxThrows']:
         raise FlightLabError('too-many-throws|' + str(_cfg['maxThrows']))
     _throws[0] += 1
-    return _fl.fly(speed, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper)
+    return _fl.fly(speed, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper, 0, plane.motor, plane.battery)
 
 def place(name):
     box = _cfg.get('sandbox')
@@ -134,7 +134,7 @@ def launch(pull=6, angle=0):
     if _throws[0] >= _cfg['maxThrows']:
         raise FlightLabError('too-many-throws|' + str(_cfg['maxThrows']))
     _throws[0] += 1
-    return _fl.fly(pull * 5, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper, pull)
+    return _fl.fly(pull * 5, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator, plane.color, plane.style, plane.paper, pull, plane.motor, plane.battery)
 
 def _no_input(*args):
     raise FlightLabError('no-input')
@@ -177,10 +177,10 @@ export async function createRunner() {
 
   mp.registerJsModule('_fl', {
     config: () => JSON.stringify(cfg),
-    fly: (speed, angle, wingspan, length, noseClips, elevator, color, style, paper, pull) => {
+    fly: (speed, angle, wingspan, length, noseClips, elevator, color, style, paper, pull, motor, battery) => {
       throwCount += 1;
       const result = simulate(
-        { wingspan, length, noseClips, elevator, style: style || 'dart' },
+        { wingspan, length, noseClips, elevator, style: style || 'dart', motor: motor || 0, battery: battery || 1 },
         { speed, angle, height: cfg.launchHeight },
         cfg.arena,
         { wobble: cfg.wobble, seed: (cfg.seed + throwCount * 7919) >>> 0, precision: cfg.precision },

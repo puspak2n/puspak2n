@@ -18,6 +18,7 @@ for (const world of WORLDS.filter((w) => !w.soon)) {
   for (const mission of world.missions) {
     test(`${mission.id} ${mission.title}: the starter runs but does not finish the mission`, async () => {
       const { outcome, run } = await fly(world, mission, mission.starter, 11);
+      if (mission.brokenStarter) { assert.equal(outcome.ok, false, 'this starter is meant to fail'); return; }
       assert.equal(outcome.ok, true, JSON.stringify(outcome.error));
       const verdict = judge(mission, run, [], null);
       if (mission.id !== 'h1') assert.equal(verdict.complete, false);
