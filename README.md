@@ -25,3 +25,8 @@ Changes vs first cut: landless farmers forage (no farming without ownership), `f
 starting village across experiments, ledger applies and logs at 4-decimal precision with opening balances,
 checkpoints carry the engine fingerprint (`resume --force` to override), experiment metrics report
 KM survival, hunger as meals/agent-days/village-days, and unobserved years as missing.
+
+## Flight Lab
+
+`flightlab/` is a separate project: a paper-plane learning game where kids write
+real Python to design and throw planes. See `flightlab/README.md`.

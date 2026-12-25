@@ -1,0 +1,163 @@
+// Runs a pilot's Python program with MicroPython and connects it to the
+// flight simulator. Used inside a Web Worker (pyworker.js) so that a loop
+// that never ends cannot freeze the page; it also works on the main thread.
+
+import { loadMicroPython } from '../vendor/micropython.mjs';
+import { simulate } from './physics.js';
+
+const PRELUDE = `
+import _fl, json
+
+class FlightLabError(Exception):
+    pass
+
+def _is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+def _show(v):
+    if isinstance(v, str):
+        return 'the text "' + v + '"'
+    return str(v)
+
+class Plane:
+    def __init__(self, settings):
+        object.__setattr__(self, '_settings', settings)
+        for name in settings:
+            object.__setattr__(self, name, settings[name]['value'])
+
+    def __setattr__(self, name, value):
+        settings = self._settings
+        if name not in settings:
+            raise FlightLabError('unknown-setting|' + name)
+        rule = settings[name]
+        if rule['locked']:
+            raise FlightLabError('locked-setting|' + name)
+        if not _is_number(value):
+            raise FlightLabError('not-a-number|plane.' + name + '|' + _show(value))
+        if value > rule['max']:
+            raise FlightLabError('too-high|plane.' + name + '|' + str(value) + '|' + rule['tooHigh'])
+        if value < rule['min']:
+            raise FlightLabError('too-low|plane.' + name + '|' + str(value) + '|' + rule['tooLow'])
+        object.__setattr__(self, name, value)
+
+    def __getattr__(self, name):
+        raise FlightLabError('unknown-setting|' + name)
+
+    def __repr__(self):
+        parts = []
+        for name in self._settings:
+            if not self._settings[name]['locked']:
+                parts.append(name + '=' + str(getattr(self, name)))
+        return 'Plane(' + ', '.join(parts) + ')'
+
+_cfg = json.loads(_fl.config())
+plane = Plane(_cfg['settings'])
+_throws = [0]
+
+def _check_throw(name, value):
+    rule = _cfg['throw'][name]
+    if not _is_number(value):
+        raise FlightLabError('not-a-number|' + name + '|' + _show(value))
+    if value > rule['max']:
+        raise FlightLabError('too-high|' + name + '|' + str(value) + '|' + rule['tooHigh'])
+    if value < rule['min']:
+        raise FlightLabError('too-low|' + name + '|' + str(value) + '|' + rule['tooLow'])
+
+def throw(speed=10, angle=0):
+    _check_throw('speed', speed)
+    _check_throw('angle', angle)
+    if _throws[0] >= _cfg['maxThrows']:
+        raise FlightLabError('too-many-throws|' + str(_cfg['maxThrows']))
+    _throws[0] += 1
+    return _fl.fly(speed, angle, plane.wingspan, plane.length, plane.nose_clips, plane.elevator)
+
+def _no_input(*args):
+    raise FlightLabError('no-input')
+
+def _simple(v):
+    return isinstance(v, (int, float, str, bool))
+
+def _run(src):
+    g = {'plane': plane, 'throw': throw, 'input': _no_input, '__name__': '__main__'}
+    exec(compile(src, 'main.py', 'exec'), g)
+    keep = {}
+    for k in g:
+        v = g[k]
+        if k[0] == '_' or k == 'input':
+            continue
+        if _simple(v):
+            keep[k] = v
+        elif isinstance(v, (list, tuple)) and len(v) <= 50 and all(_simple(i) for i in v):
+            keep[k] = list(v)
+    _fl.report(json.dumps(keep))
+`;
+
+/** Load a fresh interpreter. Resolves to a function that runs one program. */
+export async function createRunner() {
+  let emit = () => {};
+  let cfg = null;
+  let throwCount = 0;
+  let lines = 0;
+  let vars = {};
+
+  const mp = await loadMicroPython({
+    linebuffer: true,
+    stdout: (line) => {
+      lines += 1;
+      if (lines <= 200) emit({ type: 'stdout', text: line });
+      else if (lines === 201) emit({ type: 'stdout', text: '… (more lines hidden)' });
+    },
+    stderr: () => {},
+  });
+
+  mp.registerJsModule('_fl', {
+    config: () => JSON.stringify(cfg),
+    fly: (speed, angle, wingspan, length, noseClips, elevator) => {
+      throwCount += 1;
+      const result = simulate(
+        { wingspan, length, noseClips, elevator },
+        { speed, angle, height: cfg.launchHeight },
+        cfg.arena,
+        { wobble: cfg.wobble, seed: (cfg.seed + throwCount * 7919) >>> 0, precision: cfg.precision },
+      );
+      emit({ type: 'flight', result });
+      return result.distance;
+    },
+    report: (json) => { vars = JSON.parse(json); },
+  });
+
+  return function run(code, config, onEvent) {
+    emit = onEvent;
+    cfg = config;
+    throwCount = 0;
+    lines = 0;
+    vars = {};
+    try {
+      mp.runPython(PRELUDE);
+      mp.globals.set('_src', code);
+      mp.runPython('_run(_src)');
+      return { ok: true, vars };
+    } catch (err) {
+      return { ok: false, error: parsePythonError(err) };
+    }
+  };
+}
+
+/** Pull the error type, text and the pilot's line number out of a traceback. */
+export function parsePythonError(err) {
+  const text = String(err && err.message ? err.message : err);
+  const rows = text.trim().split('\n');
+  const lastRow = rows[rows.length - 1] || '';
+  const m = /^(\w+):\s?(.*)$/.exec(lastRow);
+  let line = null;
+  for (const row of rows) {
+    const f = /File "main\.py", line (\d+)/.exec(row);
+    if (f) line = Number(f[1]);
+  }
+  return {
+    type: (err && err.type) || (m ? m[1] : 'Error'),
+    message: m ? m[2] : lastRow,
+    line,
+    raw: lastRow,
+  };
+}
