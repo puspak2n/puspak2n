@@ -142,7 +142,7 @@ function explainLab(code, parts) {
     case 'locked-place':
       return `The ${parts[0]} part of the Playground is still locked. Finish the ${parts[0][0].toUpperCase() + parts[0].slice(1)} world to open it.`;
     case 'locked-launcher':
-      return 'The launcher is still locked. Finish the Stadium world to open it in the Playground.';
+      return 'The launcher is still locked. Finish the Hallway world to open it in the Playground.';
     case 'needs-stars':
       return `${parts[0]} is still locked in the Playground. ${parts[1]}`;
     case 'wind-indoors':

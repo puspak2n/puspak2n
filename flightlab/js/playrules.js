@@ -12,13 +12,14 @@ const done = (save, key) => { const w = built.find((x) => x.key === key); return
 
 // Each price is either a finished world or a number of stars.
 export const PRICES = {
-  places: { hallway: { world: 'hallway' }, gym: { world: 'gym' }, backyard: { world: 'backyard' }, football: { world: 'stadium' } },
-  style: { dart: {}, glider: { world: 'gym' }, jet: { stars: 20 }, shuttle: { stars: 30 }, hybrid: { stars: 45 } },
-  paper: { plain: {}, lined: { stars: 8 }, grid: { stars: 15 } },
-  colors: { stars: 5 },
-  pull: [{ max: 8, world: 'stadium' }, { max: 12, worldStars: ['stadium', 14] }],
-  motor: [{ max: 2, world: 'airfield' }, { max: 5, worldStars: ['airfield', 12] }],
-  battery: [{ max: 3, world: 'airfield' }, { max: 6, worldStars: ['airfield', 12] }],
+  places: { hallway: { world: 'hallway' }, gym: { world: 'gym' }, backyard: { world: 'backyard' }, football: { world: 'backyard' } },
+  style: { dart: {}, glider: { world: 'gym' }, jet: { stars: 12 }, shuttle: { stars: 18 }, hybrid: { stars: 25 } },
+  paper: { plain: {}, lined: { stars: 4 }, grid: { stars: 8 } },
+  colors: { stars: 3 },
+  // A starter launcher comes with the Playground itself, and a starter motor with the Gym.
+  pull: [{ max: 7, world: 'hallway' }, { max: 10, world: 'stadium' }, { max: 12, worldStars: ['stadium', 10] }],
+  motor: [{ max: 1, world: 'gym' }, { max: 2, world: 'backyard' }, { max: 3, world: 'airfield' }, { max: 5, worldStars: ['airfield', 8] }],
+  battery: [{ max: 2, world: 'gym' }, { max: 3, world: 'backyard' }, { max: 4, world: 'airfield' }, { max: 6, worldStars: ['airfield', 8] }],
 };
 const NAMES = { hallway: 'Hallway', gym: 'Gym', backyard: 'Backyard', stadium: 'Stadium', airfield: 'Airfield' };
 

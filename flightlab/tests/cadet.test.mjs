@@ -20,7 +20,11 @@ for (const mission of CADET) {
     const speeds = mission.controls.includes('speed') ? SPEEDS : [mission.speed];
     const angles = mission.controls.includes('angle') ? ANGLES : [mission.angle];
     const wins = [];
-    for (const s of speeds) for (const a of angles) if (mission.test(flyCadet(mission, s, a))) wins.push(`${s}/${a}`);
+    const motors = mission.controls.includes('motor') ? [0, 1, 2, 3, 4, 5] : [undefined];
+    const cells = mission.controls.includes('battery') ? [1, 2, 3, 4, 5, 6] : [undefined];
+    for (const s of speeds) for (const a of angles) for (const m of motors) for (const b of cells) {
+      if (mission.test(flyCadet(mission, s, a, { motor: m, battery: b }))) wins.push(`${s}/${a}/${m}/${b}`);
+    }
     assert.ok(wins.length >= 1, 'no winning throw');
     if (mission.controls.length) {
       const first = flyCadet(mission, mission.speed, mission.angle);
@@ -36,4 +40,5 @@ test('typing missions ask for a word the game knows, and start without it', () =
     assert.notEqual(m.word.want, m.word.start, m.id);
   }
   assert.equal(CADET.filter((x) => x.typed).length, 6);
+  assert.equal(CADET.filter((x) => x.room === 'field').length, 4);
 });

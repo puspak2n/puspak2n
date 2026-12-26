@@ -10,7 +10,8 @@ import { planeById } from './planes.js';
 import { cardNode } from './cards.js';
 
 const ROOM = { scene: 'hallway', length: 26, ceiling: 8, launchHeight: 4, cadet: true };
-const STEP = { speed: { min: 4, max: 25, by: 1 }, angle: { min: -10, max: 40, by: 5 } };
+const FIELD = { scene: 'field', length: 600, ceiling: 1000, launchHeight: 4, cadet: false };
+const STEP = { speed: { min: 4, max: 25, by: 1 }, angle: { min: -10, max: 40, by: 5 }, motor: { min: 0, max: 5, by: 1 }, battery: { min: 1, max: 6, by: 1 } };
 
 const onMat = (m) => (f) => f.distance >= m.from && f.distance <= m.to && !f.events.length;
 
@@ -109,6 +110,23 @@ export const CADET = [
     speed: 10, angle: 0, controls: ['speed', 'angle'], word: { name: 'color', want: 'blue', start: 'white' },
     mark: { kind: 'mat', from: 20, to: 22 }, test: onMat({ from: 20, to: 22 }),
   },
+  // Level 4: a motor and a battery, out on the football field.
+  {
+    id: 'c21', plane: 'bleriot', room: 'field', title: 'A motor!', say: 'This plane has a motor. Make motor bigger. Land past the flag.',
+    speed: 20, angle: 5, motor: 0, battery: 2, controls: ['motor'], mark: { kind: 'line', from: 100 }, test: (f) => f.distance >= 100,
+  },
+  {
+    id: 'c22', plane: 'ingenuity', room: 'field', title: 'Not too much', say: 'Too much power makes it loop! Find the motor number that lands on the mat.',
+    speed: 20, angle: 5, motor: 5, battery: 2, controls: ['motor'], mark: { kind: 'mat', from: 110, to: 130 }, test: onMat({ from: 110, to: 130 }),
+  },
+  {
+    id: 'c23', plane: 'solar', room: 'field', title: 'More battery', say: 'A battery has cells. More cells fly longer. But too many are too heavy! Land past the flag.',
+    speed: 20, angle: 5, motor: 2, battery: 1, controls: ['battery'], mark: { kind: 'line', from: 200 }, test: (f) => f.distance >= 200,
+  },
+  {
+    id: 'c24', plane: 'a380', room: 'field', title: 'Far, far away', say: 'Use motor and battery. Land past the far flag.',
+    speed: 20, angle: 5, motor: 1, battery: 1, controls: ['motor', 'battery'], mark: { kind: 'line', from: 270 }, test: (f) => f.distance >= 270,
+  },
 ];
 
 const WORDS = {
@@ -123,13 +141,23 @@ const LOOKS = [
   { style: 'glider', paper: 'plain', color: 'yellow' }, { style: 'hybrid', paper: 'plain', color: 'orange' }, { style: 'dart', paper: 'lined', color: 'green' },
 ];
 
-export function flyCadet(mission, speed, angle) {
-  return simulate({}, { speed, angle, height: ROOM.launchHeight },
-    { length: ROOM.length, ceiling: ROOM.ceiling, obstacles: mission.obstacles || [] }, { precision: 0 });
+export function flyCadet(mission, speed, angle, power = {}) {
+  const room = mission.room === 'field' ? FIELD : ROOM;
+  return simulate({ motor: power.motor ?? mission.motor ?? 0, battery: power.battery ?? mission.battery ?? 1 },
+    { speed, angle, height: room.launchHeight },
+    { length: room.length, ceiling: room.ceiling, obstacles: mission.obstacles || [] }, { precision: 0 });
 }
 
 /** Short, plain words about what to try next. */
 export function advise(mission, flight) {
+  if (mission.controls.includes('motor') || mission.controls.includes('battery')) {
+    const m = mission.mark, d = flight.design;
+    if (flight.outcome === 'loop' || flight.outcome === 'stall') return 'Too much power! It went up and fell. Make motor smaller.';
+    if (m && m.kind === 'mat' && flight.distance > m.to) return 'Too far. Make motor smaller.';
+    if (mission.controls.includes('battery') && d.battery >= 5 && d.motor <= 2) return 'Too heavy! Take a cell out.';
+    if (mission.controls.includes('battery') && d.motor >= 2) return 'Not far enough. Try more cells.';
+    return 'Not far enough. Make motor bigger.';
+  }
   if (flight.outcome === 'hit:boxes') return 'Bonk! It hit the boxes. Make angle bigger.';
   if (flight.outcome === 'hit:ceiling') return 'Bonk! It hit the top. Make angle smaller.';
   if (flight.outcome === 'hit:wall') return 'It hit the wall! Make speed smaller.';
@@ -150,7 +178,8 @@ export function openCadet(root, id, app) {
   const index = CADET.findIndex((m) => m.id === id);
   if (index < 0 || !app.cadetOpen(id)) { location.hash = '#cadet'; return () => {}; }
   const mission = CADET[index];
-  const state = { speed: mission.speed, angle: mission.angle, busy: false, alive: true, word: mission.word ? mission.word.start : '' };
+  const state = { speed: mission.speed, angle: mission.angle, busy: false, alive: true, word: mission.word ? mission.word.start : '', motor: mission.motor ?? 0, battery: mission.battery ?? 1 };
+  const powered = mission.controls.includes('motor') || mission.controls.includes('battery');
   // A typing mission starts with the plain plane, so the typed word is what changes it.
   const baseLook = () => (mission.word ? { style: 'dart', paper: 'plain', color: 'white' } : app.save.look);
 
@@ -183,7 +212,7 @@ export function openCadet(root, id, app) {
 
   const arena = createStage(canvas);
   arena.setScene({
-    ...ROOM, mark: mission.mark || null, obstacles: mission.obstacles || [], rings: mission.rings || [],
+    ...(mission.room === 'field' ? FIELD : ROOM), mark: mission.mark || null, obstacles: mission.obstacles || [], rings: mission.rings || [],
     star: mission.star ? { at: mission.star } : null, look: baseLook(),
   });
   const fit = () => {
@@ -304,6 +333,13 @@ export function openCadet(root, id, app) {
     if (mission.word) {
       codeLine.classList.add('two-lines');
       codeLine.replaceChildren(wordBox(), h('div', { class: 'code-line' }, throwLine));
+    } else if (powered) {
+      codeLine.classList.add('two-lines');
+      arena.set({ design: { wingspan: 4, length: 11, motor: state.motor, battery: state.battery } });
+      codeLine.replaceChildren(
+        h('div', { class: 'code-line' }, 'plane.', stepper('motor')),
+        h('div', { class: 'code-line' }, 'plane.', stepper('battery')),
+        h('div', { class: 'code-line' }, throwLine));
     } else codeLine.replaceChildren(...throwLine);
   }
 
@@ -381,7 +417,7 @@ export function openCadet(root, id, app) {
     resultText.className = 'cadet-result';
     arena.beginRun();
     screen.classList.add('flying');
-    const flight = flyCadet(mission, state.speed, state.angle);
+    const flight = flyCadet(mission, state.speed, state.angle, { motor: state.motor, battery: state.battery });
     flight.look = mission.word ? { ...baseLook(), [mission.word.name]: state.word } : app.save.look;
     await arena.play(flight, { rate: 0.45 });
     if (!state.alive) return;

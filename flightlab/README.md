@@ -34,8 +34,9 @@ Two modes share the same flight physics:
   writing functions) and the Airfield (a motor and battery: thrust, weight
   against range, battery math, `while` loops).
 - **Cadet** (new readers): the real line of code is on screen, but the numbers
-  are changed by tapping. 20 missions in three levels: tapping, harder tapping,
-  then typing numbers and words into the code. Short words and a read-aloud
+  are changed by tapping. 24 missions in four levels: tapping, harder tapping,
+  typing numbers and words into the code, then a motor and battery on the
+  football field. Short words and a read-aloud
   button throughout.
 
 ## Run it

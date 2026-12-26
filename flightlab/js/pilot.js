@@ -72,7 +72,7 @@ export function openMission(root, id, app) {
     setup = readSetup(code);
     if (!openPlaces.includes(setup.place)) setup.place = 'hallway';
     if (!['backyard', 'football'].includes(setup.place) || !(Math.abs(setup.wind) <= 7)) setup.wind = 0;
-    if (!openPlaces.includes('gym') || !(setup.height >= 4 && setup.height <= 12)) setup.height = 4;
+    if (!(setup.height >= 4 && setup.height <= 12)) setup.height = 4;   // height( ) is open from the start
     const spot = PLACES[setup.place];
     return {
       ...found.world,
@@ -261,7 +261,8 @@ export function openMission(root, id, app) {
       row('plane.paper = "plain"', `open: ${list(rules.paper, ['plain', 'lined', 'grid'])}`),
       rules.colors.open ? row('plane.color = "red"', 'white, red, orange, yellow, green, blue, purple, pink, black') : row('plane.color = "red"', null, `Colors: ${rules.colors.need}`),
       row('throw(speed=20, angle=5)', 'speed 1 to 30, angle -45 to 80'),
-      rules.design ? row('plane.wingspan = 6', '2 to 8.5 inches; plane.length is 6 to 11; height(10) is 4 to 12 feet') : row('plane.wingspan = 6', null, 'Wingspan, length and height: finish the Gym.'),
+      row('height(10)', 'throw from 4 to 12 feet up'),
+      rules.design ? row('plane.wingspan = 6', '2 to 8.5 inches; plane.length is 6 to 11') : row('plane.wingspan = 6', null, 'Wingspan and length: finish the Gym.'),
       rules.trim ? row('plane.nose_clips = 1', '0 to 5 clips; plane.elevator is -10 to 20; wind(5) is 0 to 7 outdoors') : row('plane.nose_clips = 1', null, 'Nose clips, elevator and wind: finish the Backyard.'),
       rules.pull.max ? row(`launch(pull=${rules.pull.max}, angle=10)`, `launcher: pull 1 to ${rules.pull.max} inches`) : row('launch(pull=8, angle=10)', null, `Launcher: ${rules.pull.next.need}`),
       rules.motor.max ? row('plane.motor = 2', `power 0 to ${rules.motor.max}; plane.battery is 1 to ${rules.battery.max} cells`) : row('plane.motor = 2', null, `Motor and battery: ${rules.motor.next.need}`),

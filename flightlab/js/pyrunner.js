@@ -122,8 +122,6 @@ def height(feet=4):
         raise FlightLabError('playground-only|height')
     if not _is_number(feet):
         raise FlightLabError('not-a-number|height|' + _show(feet))
-    if 'gym' not in box['open']:
-        raise FlightLabError('locked-place|gym')
     if feet > 12:
         raise FlightLabError('too-high|height|' + str(feet) + '|The tallest platform is 12 feet.')
     if feet < 4:
